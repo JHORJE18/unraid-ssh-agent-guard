@@ -1,0 +1,386 @@
+Menu="NetworkServices"
+Title="SSH Agent Guard"
+Icon="shield"
+Tag="shield"
+---
+<?php
+$plugin = 'ssh-agent-guard';
+$csrf = $var['csrf_token'] ?? '';
+?>
+<link rel="stylesheet" href="/plugins/<?=$plugin?>/assets/app.css?v=1.0.0">
+
+<div id="sag-app" data-csrf="<?=htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8')?>">
+  <div class="sag-header">
+    <div>
+      <h2>SSH Agent Guard</h2>
+      <p class="sag-subtitle">Least-privilege, allowlist-enforced SSH gateway for AI agents &amp; automation on Unraid</p>
+    </div>
+    <div class="sag-header-badges">
+      <span id="sag-global-badge" class="sag-badge sag-badge-neutral">Loading...</span>
+      <span id="sag-elev-badge" class="sag-badge sag-badge-neutral" style="display:none;"></span>
+    </div>
+  </div>
+
+  <div class="sag-tabs" role="tablist">
+    <button class="sag-tab active" data-tab="wizard">1. Setup Wizard</button>
+    <button class="sag-tab" data-tab="dashboard">2. Dashboard</button>
+    <button class="sag-tab" data-tab="agents">3. Agents &amp; Keys</button>
+    <button class="sag-tab" data-tab="permissions">4. Permissions &amp; Simulator</button>
+    <button class="sag-tab" data-tab="audit">5. Audit Log</button>
+  </div>
+
+  <div id="sag-toast" class="sag-toast" style="display:none;"></div>
+
+  <!-- TAB 1: SETUP WIZARD -->
+  <section id="tab-wizard" class="sag-panel active">
+    <div class="sag-card">
+      <h3>Guided Setup Wizard</h3>
+      <p>Follow these 5 steps to safely expose SSH on your LAN for AI agents without risking your Unraid array or flash drive.</p>
+
+      <div class="sag-wizard-steps">
+        <div class="sag-step">
+          <div class="sag-step-num">1</div>
+          <div class="sag-step-body">
+            <h4>Enable &amp; Harden SSH</h4>
+            <p>Ensure SSH is enabled in <strong>Settings &rarr; Management Access</strong> (keep port 22 closed on your router!) and disable password logins so only SSH keys work.</p>
+            <div id="wiz-ssh-status" class="sag-inline-status">Checking SSH status...</div>
+            <div class="sag-btn-group">
+              <button id="wiz-btn-harden" class="sag-btn sag-btn-primary">Harden sshd_config (Disable Passwords)</button>
+              <button id="wiz-btn-restore-ssh" class="sag-btn" style="display:none;">Restore sshd_config.bak</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sag-step">
+          <div class="sag-step-num">2</div>
+          <div class="sag-step-body">
+            <h4>Create Your First Agent Key</h4>
+            <p>Generate a dedicated Ed25519 keypair for your AI agent or paste an existing public key, locked to your workstation IP.</p>
+            <button id="wiz-btn-open-agent" class="sag-btn sag-btn-primary">+ Create / Generate Agent Key</button>
+          </div>
+        </div>
+
+        <div class="sag-step">
+          <div class="sag-step-num">3</div>
+          <div class="sag-step-body">
+            <h4>Review Default Presets &amp; Scoped Paths</h4>
+            <p>By default, agents are <strong>Read-Only</strong> (Docker &amp; System inspection + reading <code>/mnt/user/appdata</code> and <code>/var/log</code>). Secrets like <code>*.env</code> and <code>/boot/config/ssh</code> are always blocked.</p>
+            <button class="sag-btn" data-goto-tab="permissions">Customize Presets &amp; Paths</button>
+          </div>
+        </div>
+
+        <div class="sag-step">
+          <div class="sag-step-num">4</div>
+          <div class="sag-step-body">
+            <h4>Configure Your Client (<code>~/.ssh/config</code>)</h4>
+            <p>Save the downloaded private key to <code>~/.ssh/</code> on your PC (<code>chmod 600</code> on Linux/macOS) and add the snippet from the <strong>Agents &amp; Keys</strong> tab.</p>
+            <button class="sag-btn" data-goto-tab="agents">View Agent Snippets</button>
+          </div>
+        </div>
+
+        <div class="sag-step">
+          <div class="sag-step-num">5</div>
+          <div class="sag-step-body">
+            <h4>Verify Policy &amp; Test Live</h4>
+            <p>Run these commands from your workstation to verify both allow and deny rules, then check the live audit feed below:</p>
+            <pre id="wiz-test-commands" class="sag-codeblock">Add an agent in Step 2 to generate test commands.</pre>
+            <div class="sag-btn-group">
+              <button class="sag-btn" data-goto-tab="permissions">Open Simulator</button>
+              <button id="wiz-btn-check-logs" class="sag-btn sag-btn-primary">Check Last 5 Audit Events</button>
+            </div>
+            <div id="wiz-recent-logs" class="sag-inline-status" style="display:none;margin-top:8px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: DASHBOARD -->
+  <section id="tab-dashboard" class="sag-panel">
+    <div class="sag-grid-2">
+      <div class="sag-card">
+        <h3>Master Kill Switch</h3>
+        <p>Immediately pause or resume all agent SSH access without disabling Unraid's SSH daemon or removing your personal keys.</p>
+        <div class="sag-control-row">
+          <label class="sag-switch">
+            <input type="checkbox" id="dash-kill-switch">
+            <span class="sag-slider"></span>
+          </label>
+          <span id="dash-kill-label" class="sag-strong">Enabled</span>
+        </div>
+      </div>
+
+      <div class="sag-card">
+        <h3>Temporary Elevation (TTL)</h3>
+        <p>Grant temporary permission for elevated presets (e.g., <code>docker restart</code>, <code>docker compose up</code>) to <em>Elevated on Demand</em> agents. Automatically reverts to Read-Only when expired.</p>
+        <div id="dash-elev-status" class="sag-inline-status">Inactive</div>
+        <div class="sag-btn-group">
+          <button class="sag-btn sag-btn-warn" data-elevate="15">Elevate 15 min</button>
+          <button class="sag-btn sag-btn-warn" data-elevate="30">Elevate 30 min</button>
+          <button class="sag-btn sag-btn-warn" data-elevate="60">Elevate 60 min</button>
+          <button id="dash-btn-revoke-elev" class="sag-btn sag-btn-danger" style="display:none;">Revoke Now</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sag-card">
+      <h3>SSH Daemon &amp; Security Health</h3>
+      <div id="dash-ssh-health" class="sag-health-grid"></div>
+      <div class="sag-btn-group" style="margin-top:12px;">
+        <button id="dash-btn-harden" class="sag-btn sag-btn-primary">Harden sshd_config</button>
+        <button id="dash-btn-restore-ssh" class="sag-btn" style="display:none;">Restore sshd_config.bak</button>
+        <button id="dash-btn-sync" class="sag-btn">Re-sync authorized_keys</button>
+      </div>
+    </div>
+
+    <div class="sag-grid-2">
+      <div class="sag-card">
+        <h3>Execution Settings</h3>
+        <p>Maximum execution time per SSH command before automatic termination (5–300 seconds).</p>
+        <div class="sag-sim-row">
+          <input type="number" id="dash-timeout" class="sag-input" min="5" max="300" value="30">
+          <button id="dash-btn-save-settings" class="sag-btn sag-btn-primary">Save Timeout</button>
+        </div>
+      </div>
+
+      <div class="sag-card">
+        <h3>Configuration Backup &amp; Restore</h3>
+        <p>Export your agents, rules, and path policies as JSON, or import an existing backup.</p>
+        <div class="sag-btn-group">
+          <button id="dash-btn-export" class="sag-btn">Export config.json</button>
+          <label class="sag-btn" style="display:inline-block;">
+            Import config.json
+            <input type="file" id="dash-file-import" accept=".json,application/json" style="display:none;">
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: AGENTS & KEYS -->
+  <section id="tab-agents" class="sag-panel">
+    <div class="sag-card">
+      <div class="sag-card-head">
+        <div>
+          <h3>Configured Agents &amp; SSH Keys</h3>
+          <p>Only keys inside the <code># BEGIN SSH-AGENT-GUARD</code> block are managed; your personal keys are untouched.</p>
+        </div>
+        <button id="btn-add-agent" class="sag-btn sag-btn-primary">+ Add Agent</button>
+      </div>
+
+      <table class="sag-table" id="agents-table">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>ID / Name</th>
+            <th>Profile</th>
+            <th>Allowed IP / CIDR</th>
+            <th>Notes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 4: PERMISSIONS & SIMULATOR -->
+  <section id="tab-permissions" class="sag-panel">
+    <div class="sag-card">
+      <h3>Permission Presets</h3>
+      <p>Toggle built-in command groups. Each preset enforces strict flag and path safety.</p>
+      <div id="presets-list" class="sag-presets-list"></div>
+      <button id="btn-save-presets" class="sag-btn sag-btn-primary" style="margin-top:12px;">Save Presets</button>
+    </div>
+
+    <div class="sag-grid-2">
+      <div class="sag-card">
+        <h3>Allowed Paths (one per line)</h3>
+        <p>File commands (<code>ls</code>, <code>cat</code>, <code>head</code>, <code>tail</code>, <code>grep</code>, <code>stat</code>, <code>find</code>) and <code>docker compose -f</code> are strictly confined to these directories.</p>
+        <textarea id="paths-allowed" rows="5" class="sag-textarea"></textarea>
+      </div>
+      <div class="sag-card">
+        <h3>Denied Paths &amp; Patterns (one per line)</h3>
+        <p>Always blocked even if inside an Allowed Path (supports prefixes and globs like <code>*.env</code>).</p>
+        <textarea id="paths-denied" rows="5" class="sag-textarea"></textarea>
+      </div>
+    </div>
+    <div style="margin-bottom:16px;">
+      <button id="btn-save-paths" class="sag-btn sag-btn-primary">Save Path Policies</button>
+    </div>
+
+    <div class="sag-card">
+      <div class="sag-card-head">
+        <div>
+          <h3>Custom Command Rules</h3>
+          <p>Add exact, prefix, or regex rules for scripts or commands not covered by presets.</p>
+        </div>
+        <button id="btn-add-rule" class="sag-btn sag-btn-primary">+ Add Custom Rule</button>
+      </div>
+      <table class="sag-table" id="rules-table">
+        <thead>
+          <tr>
+            <th>Active</th>
+            <th>Name</th>
+            <th>Match</th>
+            <th>Pattern</th>
+            <th>Flags</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="sag-card">
+      <h3>Live Dry-Run Policy Simulator</h3>
+      <p>Test any command against the current policy without executing it.</p>
+      <div class="sag-sim-row">
+        <select id="sim-agent" class="sag-input"></select>
+        <input type="text" id="sim-command" class="sag-input" placeholder="e.g. docker logs plex  OR  cat /boot/config/shadow">
+        <button id="btn-run-sim" class="sag-btn sag-btn-primary">Test Command</button>
+      </div>
+      <div id="sim-result" class="sag-sim-result" style="display:none;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: AUDIT LOG -->
+  <section id="tab-audit" class="sag-panel">
+    <div class="sag-card">
+      <div class="sag-card-head">
+        <div>
+          <h3>SSH Audit Log</h3>
+          <p>Every command attempt (allowed or blocked) is logged to <code>/var/log/ssh-agent-guard.log</code>.</p>
+        </div>
+        <div class="sag-btn-group">
+          <button id="btn-refresh-log" class="sag-btn">Refresh</button>
+          <button id="btn-clear-log" class="sag-btn sag-btn-danger">Clear Log</button>
+        </div>
+      </div>
+
+      <div class="sag-filter-row">
+        <select id="log-filter-status" class="sag-input">
+          <option value="all">All Events</option>
+          <option value="allow">Allowed Only</option>
+          <option value="deny">Denied Only</option>
+        </select>
+        <select id="log-filter-agent" class="sag-input">
+          <option value="">All Agents</option>
+        </select>
+        <input type="text" id="log-filter-search" class="sag-input" placeholder="Filter by command, rule, or reason...">
+        <label class="sag-checkbox-inline">
+          <input type="checkbox" id="log-auto-refresh"> Auto-refresh (5s)
+        </label>
+      </div>
+
+      <table class="sag-table" id="audit-table">
+        <thead>
+          <tr>
+            <th>Time (UTC)</th>
+            <th>Result</th>
+            <th>Agent</th>
+            <th>IP</th>
+            <th>Command</th>
+            <th>Rule / Reason</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL: ADD / EDIT AGENT -->
+<div id="modal-agent" class="sag-modal" style="display:none;">
+  <div class="sag-modal-content">
+    <h3 id="modal-agent-title">Add Agent</h3>
+    <input type="hidden" id="agent-edit-mode" value="new">
+    <div class="sag-form-grid">
+      <label>Agent ID (slug, e.g. <code>antigravity</code>)
+        <input type="text" id="agent-id" class="sag-input" placeholder="antigravity">
+      </label>
+      <label>Display Name
+        <input type="text" id="agent-name" class="sag-input" placeholder="Antigravity Workstation">
+      </label>
+      <label>Permission Profile
+        <select id="agent-profile" class="sag-input">
+          <option value="readonly">Read-Only (Safest)</option>
+          <option value="elevated_on_demand">Elevated on Demand (Unlocks during TTL)</option>
+          <option value="docker_operator">Docker Operator (Always allows Docker control)</option>
+          <option value="custom">Custom (Presets + Custom Rules)</option>
+        </select>
+      </label>
+      <label>Allowed Source IP / CIDR (recommended)
+        <input type="text" id="agent-from-ip" class="sag-input" placeholder="192.168.1.50 or 100.64.0.0/10">
+      </label>
+    </div>
+
+    <label class="sag-checkbox-inline" style="margin:6px 0 10px 0;">
+      <input type="checkbox" id="agent-enabled" checked> Agent Enabled
+    </label>
+
+    <div style="margin: 10px 0;">
+      <button type="button" id="btn-gen-keypair" class="sag-btn">Generate New Ed25519 Keypair</button>
+    </div>
+
+    <div id="generated-privkey-box" class="sag-privkey-box" style="display:none;">
+      <strong>Private Key (save this now — it will NOT be stored on Unraid!):</strong>
+      <textarea id="agent-privkey" rows="5" class="sag-textarea" readonly></textarea>
+      <div class="sag-btn-group" style="margin-top:8px;">
+        <button type="button" id="btn-download-privkey" class="sag-btn sag-btn-primary">Download Private Key</button>
+        <button type="button" id="btn-copy-privkey" class="sag-btn">Copy Private Key</button>
+      </div>
+      <small style="display:block;margin-top:6px;opacity:0.85;">On Linux/macOS run <code>chmod 600 ~/.ssh/id_ed25519_&lt;id&gt;</code>. On Windows place in <code>%USERPROFILE%\.ssh\</code>.</small>
+    </div>
+
+    <label>SSH Public Key
+      <textarea id="agent-pubkey" rows="3" class="sag-textarea" placeholder="ssh-ed25519 AAAA..."></textarea>
+    </label>
+    <label>Notes
+      <input type="text" id="agent-notes" class="sag-input" placeholder="Optional notes">
+    </label>
+
+    <div class="sag-modal-actions">
+      <button type="button" class="sag-btn" data-close-modal="modal-agent">Cancel</button>
+      <button type="button" id="btn-save-agent" class="sag-btn sag-btn-primary">Save Agent</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD / EDIT CUSTOM RULE -->
+<div id="modal-rule" class="sag-modal" style="display:none;">
+  <div class="sag-modal-content">
+    <h3 id="modal-rule-title">Add Custom Rule</h3>
+    <input type="hidden" id="rule-id">
+    <div class="sag-form-grid">
+      <label>Rule Name
+        <input type="text" id="rule-name" class="sag-input" placeholder="Allow backup status">
+      </label>
+      <label>Match Type
+        <select id="rule-match-type" class="sag-input">
+          <option value="prefix">Prefix (command starts with...)</option>
+          <option value="exact">Exact match</option>
+          <option value="regex">Regex (PCRE)</option>
+        </select>
+      </label>
+    </div>
+    <label>Pattern
+      <input type="text" id="rule-pattern" class="sag-input" placeholder="e.g. docker compose -f /mnt/user/appdata/plex/compose.yml ps">
+    </label>
+    <label>Description
+      <input type="text" id="rule-description" class="sag-input" placeholder="Optional description">
+    </label>
+    <div class="sag-checkbox-col">
+      <label><input type="checkbox" id="rule-enabled" checked> Rule Enabled</label>
+      <label><input type="checkbox" id="rule-req-elev"> Require active Temporary Elevation (TTL)</label>
+      <label><input type="checkbox" id="rule-check-paths" checked> Validate path arguments against Allowed/Denied Paths</label>
+    </div>
+    <div class="sag-modal-actions">
+      <button type="button" class="sag-btn" data-close-modal="modal-rule">Cancel</button>
+      <button type="button" id="btn-save-rule" class="sag-btn sag-btn-primary">Save Rule</button>
+    </div>
+  </div>
+</div>
+
+<script src="/plugins/<?=$plugin?>/assets/app.js?v=1.0.0"></script>

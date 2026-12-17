@@ -1,0 +1,52 @@
+<?xml version='1.0' standalone='yes'?>
+<!DOCTYPE PLUGIN [
+  <!ENTITY name      "ssh-agent-guard">
+  <!ENTITY author    "JHORJE18">
+  <!ENTITY version   "1.0.0">
+  <!ENTITY pkgBuild  "1">
+  <!ENTITY pkgName   "&name;-&version;-noarch-&pkgBuild;.txz">
+  <!ENTITY launch    "Settings/SSHAgentGuard">
+  <!ENTITY gitURL    "https://raw.githubusercontent.com/&author;/unraid-ssh-agent-guard/main">
+  <!ENTITY pluginURL "&gitURL;/ssh-agent-guard.plg">
+  <!ENTITY pkgURL    "&gitURL;/archive/&pkgName;">
+  <!ENTITY sha256    "4b2e96d1cb16bdfdceeb23c34b48afa66f962c09cf85e478421c6bf4615d0b3d">
+]>
+
+<PLUGIN name="&name;" author="&author;" version="&version;" launch="&launch;" pluginURL="&pluginURL;" min="6.12.0" icon="shield" support="https://github.com/&author;/unraid-ssh-agent-guard/issues">
+
+<CHANGES>
+### 1.0.0
+- Initial release of SSH Agent Guard for Unraid 6.12+ / 7.x.
+- Forced-command PHP wrapper with zero shell invocation, strict per-command flag allowlists, realpath() traversal protection, and configurable execution timeout.
+- 5-tab Dynamix WebUI: Setup Wizard, Dashboard (Kill Switch, TTL Elevation, Backup/Restore), Agents &amp; Keys, Permissions &amp; Simulator, Audit Log.
+</CHANGES>
+
+<FILE Name="/boot/config/plugins/&name;/&pkgName;" Run="upgradepkg --install-new">
+  <URL>&pkgURL;</URL>
+  <SHA256>&sha256;</SHA256>
+</FILE>
+
+<!-- Prune stale archives, ensure permissions, initialize config, and sync managed SSH keys on install/boot -->
+<FILE Run="/bin/bash">
+<INLINE>
+find /boot/config/plugins/&name; -maxdepth 1 -name '&name;-*.txz' ! -name '&pkgName;' -delete
+chmod +x /usr/local/emhttp/plugins/&name;/bin/wrapper.php
+chmod +x /usr/local/emhttp/plugins/&name;/bin/sync-keys.php
+/usr/bin/php /usr/local/emhttp/plugins/&name;/bin/sync-keys.php --sync
+echo "SSH Agent Guard &version; installed and keys synced."
+</INLINE>
+</FILE>
+
+<!-- Cleanly remove managed authorized_keys block on uninstall (never deletes user keys) -->
+<FILE Run="/bin/bash" Method="remove">
+<INLINE>
+if [ -f /usr/local/emhttp/plugins/&name;/bin/sync-keys.php ]; then
+  /usr/bin/php /usr/local/emhttp/plugins/&name;/bin/sync-keys.php --remove
+fi
+removepkg &name;
+rm -rf /usr/local/emhttp/plugins/&name;
+echo "SSH Agent Guard removed. Config preserved at /boot/config/plugins/&name;/config.json."
+</INLINE>
+</FILE>
+
+</PLUGIN>

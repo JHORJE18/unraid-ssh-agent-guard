@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: PHP Syntax Lint
+        run: |
+          find src tests -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Run PolicyEngine Unit Tests
+        run: php tests/test_policy_engine.php
+
+      - name: Verify PLG XML and Package Archive
+        run: |
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('ssh-agent-guard.plg')"
+          python3 scripts/build-package.py --verify
