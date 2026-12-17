@@ -63,7 +63,7 @@ try {
         }
 
         if ($action === 'audit_log') {
-            $limit = max(1, min(500, (int)($_GET['limit'] ?? 200)));
+            $limit = max(1, min(5000, (int)($_GET['limit'] ?? 200)));
             $logs = AuditLog::read([
                 'status' => $_GET['status'] ?? 'all',
                 'agent' => $_GET['agent'] ?? '',

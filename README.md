@@ -31,7 +31,7 @@ En lugar de dar acceso `root` sin restricciones, cada clave de agente queda bloq
   - **Simulador en vivo (Dry-Run)** para probar comandos antes de ejecutarlos.
 - **Log de Auditoría + Permitir en 1 clic:**
   - Registra cada intento (`ALLOW` / `DENY` / `timeout`) en `/var/log/ssh-agent-guard.log` (con rotación automática a 2 MB).
-  - Botón **"Permitir Exacto"** junto a cualquier comando bloqueado para aprobarlo al instante bajo demanda.
+  - Botón **"Permitir Exacto"** junto a cualquier comando bloqueado para aprobarlo al instante bajo demanda y exportación a **Excel (`.xlsx`)**.
 - **Skills integradas para Agentes de IA (`skills/`):**
   - Incluye 3 skills en formato `SKILL.md` (`ssh-agent-guard-setup`, `ssh-agent-guard-usage`, `ssh-agent-guard-troubleshoot`) disponibles en el repo y desde la pestaña **6. Skills Agente IA** de la WebUI.
 
@@ -86,7 +86,7 @@ wrapper.php (PHP CLI)
 ## Desarrollo y Empaquetado
 
 ```bash
-# Regenerar archive/ssh-agent-guard-1.3.0-noarch-1.txz y actualizar SHA256 en ssh-agent-guard.plg
+# Regenerar archive/ssh-agent-guard-1.3.1-noarch-1.txz y actualizar SHA256 en ssh-agent-guard.plg
 python3 scripts/build-package.py
 
 # Verificar que el paquete coincide con el SHA256 del .plg

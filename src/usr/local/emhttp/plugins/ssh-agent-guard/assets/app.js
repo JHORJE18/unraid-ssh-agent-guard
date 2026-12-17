@@ -81,6 +81,7 @@
       audit_title: 'SSH Audit Log',
       audit_desc: 'Every command attempt (allowed or blocked) is logged to /var/log/ssh-agent-guard.log.',
       btn_refresh: 'Refresh',
+      btn_export_excel: 'Export Excel (.xlsx)',
       btn_clear_log: 'Clear Log',
       opt_all_events: 'All Events',
       opt_allowed_only: 'Allowed Only',
@@ -226,6 +227,7 @@
       audit_title: 'Registro de Auditoría SSH',
       audit_desc: 'Cada intento de comando (permitido o bloqueado) se guarda en /var/log/ssh-agent-guard.log.',
       btn_refresh: 'Actualizar',
+      btn_export_excel: 'Exportar Excel (.xlsx)',
       btn_clear_log: 'Limpiar Log',
       opt_all_events: 'Todos los Eventos',
       opt_allowed_only: 'Solo Permitidos',
@@ -933,6 +935,212 @@
       box.style.display = 'block';
       box.style.borderColor = r.allowed ? '#1f7a3e' : '#b3261e';
       box.innerHTML = `<strong>${r.allowed ? t('allowed') : t('denied')}</strong> (${esc(r.rule)}) — ${esc(r.reason)}`;
+    } catch (err) { toast(err.message, true); }
+  });
+
+  function xmlEsc(str) {
+    return String(str ?? '')
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function colLetter(idx) {
+    let s = '';
+    let n = idx + 1;
+    while (n > 0) {
+      const r = (n - 1) % 26;
+      s = String.fromCharCode(65 + r) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+
+  const CRC_TABLE = (() => {
+    const tbl = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      tbl[i] = c >>> 0;
+    }
+    return tbl;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    }
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function buildXlsxBlob(rows) {
+    const enc = new TextEncoder();
+    const rowXml = rows.map((cols, rIdx) => {
+      const cells = cols.map((val, cIdx) =>
+        `<c r="${colLetter(cIdx)}${rIdx + 1}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(val)}</t></is></c>`
+      ).join('');
+      return `<row r="${rIdx + 1}">${cells}</row>`;
+    }).join('');
+
+    const sheetXml =
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<cols>' +
+      '<col min="1" max="1" width="24" customWidth="1"/>' +
+      '<col min="2" max="2" width="12" customWidth="1"/>' +
+      '<col min="3" max="3" width="16" customWidth="1"/>' +
+      '<col min="4" max="4" width="16" customWidth="1"/>' +
+      '<col min="5" max="5" width="44" customWidth="1"/>' +
+      '<col min="6" max="6" width="26" customWidth="1"/>' +
+      '<col min="7" max="7" width="48" customWidth="1"/>' +
+      '</cols>' +
+      `<sheetData>${rowXml}</sheetData>` +
+      '</worksheet>';
+
+    const files = [
+      {
+        name: '[Content_Types].xml',
+        data: enc.encode(
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+          '<Default Extension="xml" ContentType="application/xml"/>' +
+          '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+          '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          '</Types>'
+        )
+      },
+      {
+        name: '_rels/.rels',
+        data: enc.encode(
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+          '</Relationships>'
+        )
+      },
+      {
+        name: 'xl/workbook.xml',
+        data: enc.encode(
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+          '<sheets><sheet name="Audit Log" sheetId="1" r:id="rId1"/></sheets>' +
+          '</workbook>'
+        )
+      },
+      {
+        name: 'xl/_rels/workbook.xml.rels',
+        data: enc.encode(
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+          '</Relationships>'
+        )
+      },
+      {
+        name: 'xl/worksheets/sheet1.xml',
+        data: enc.encode(sheetXml)
+      }
+    ];
+
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (const f of files) {
+      const nameBytes = enc.encode(f.name);
+      const crc = crc32(f.data);
+      const size = f.data.length;
+
+      const lfh = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(lfh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint16(10, 0, true);
+      lv.setUint16(12, 0, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      lfh.set(nameBytes, 30);
+
+      const cdfh = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(cdfh.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      cdfh.set(nameBytes, 46);
+
+      localParts.push(lfh, f.data);
+      centralParts.push(cdfh);
+      offset += lfh.length + size;
+    }
+
+    const centralSize = centralParts.reduce((a, b) => a + b.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, eocd], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+  }
+
+  document.getElementById('btn-export-excel').addEventListener('click', async () => {
+    try {
+      const status = document.getElementById('log-filter-status').value;
+      const agent = document.getElementById('log-filter-agent').value;
+      const search = document.getElementById('log-filter-search').value;
+      const data = await apiGet('audit_log', { status, agent, search, limit: 5000 });
+      const logs = data.logs || [];
+      const rows = [
+        [t('th_time'), t('th_result'), t('th_agent'), t('th_ip_short'), t('th_command'), 'Rule', 'Reason']
+      ];
+      for (const r of logs) {
+        rows.push([
+          r.ts || '',
+          r.allowed ? 'ALLOW' : 'DENY',
+          r.agent || '',
+          r.ip || '',
+          r.cmd || '',
+          r.rule || '',
+          r.reason || ''
+        ]);
+      }
+      const blob = buildXlsxBlob(rows);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const day = new Date().toISOString().slice(0, 10);
+      a.download = `ssh-agent-guard-audit-${day}.xlsx`;
+      a.click();
+      toast('OK');
     } catch (err) { toast(err.message, true); }
   });
 

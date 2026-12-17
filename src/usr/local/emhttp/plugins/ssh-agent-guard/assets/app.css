@@ -157,16 +157,23 @@
 }
 
 .sag-table th, .sag-table td {
+  box-sizing: border-box;
   text-align: left;
   padding: 8px 10px;
   border-bottom: 1px solid rgba(128,128,128,0.2);
-  vertical-align: middle;
+  vertical-align: top;
+  white-space: normal !important;
   overflow-wrap: anywhere;
   word-break: break-word;
+  overflow: hidden;
 }
 
+.sag-table td small,
+.sag-table td strong,
 .sag-table code {
-  white-space: pre-wrap;
+  display: inline-block;
+  max-width: 100%;
+  white-space: pre-wrap !important;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
