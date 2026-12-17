@@ -10,6 +10,7 @@ Instead of giving an agent unrestricted `root` shell access, every agent key is 
 
 ## Key Features
 
+- **Bilingual WebUI (EN / ES)**: Built-in English and Spanish language switcher in the header (persisted in `config.json`).
 - **5-Step Guided Setup Wizard** directly inside Unraid (**Settings → SSH Agent Guard**).
 - **Master Kill Switch**: Pause or resume all agent SSH access in one click without disabling Unraid's SSH service or touching your personal keys.
 - **Temporary Elevation (TTL)**: Grant elevated permissions (e.g., `docker restart`, `docker compose up/down`) for 15, 30, or 60 minutes — automatically reverting to Read-Only when the timer expires.
@@ -58,7 +59,7 @@ wrapper.php (PHP CLI)
 ### Option A: Install from your GitHub Repository (Recommended)
 1. Fork or push this repository to your GitHub account.
 2. Edit `ssh-agent-guard.plg` and replace `YOUR_GITHUB_USER` with your GitHub username.
-3. Run `python3 scripts/build-package.py` to rebuild `archive/ssh-agent-guard-1.0.0-noarch-1.txz` and update the `<SHA256>` in `ssh-agent-guard.plg` (if you modified any files).
+3. Run `python3 scripts/build-package.py` to rebuild `archive/ssh-agent-guard-1.1.0-noarch-1.txz` and update the `<SHA256>` in `ssh-agent-guard.plg` (if you modified any files).
 4. Commit and push to `main`.
 5. In Unraid WebUI, go to **Plugins → Install Plugin**, paste your raw `.plg` URL:
    ```text

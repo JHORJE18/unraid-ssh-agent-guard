@@ -13,7 +13,7 @@ namespace SshAgentGuard;
 class Config
 {
     public const PLUGIN_NAME = 'ssh-agent-guard';
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
     public const DEFAULT_CONFIG_PATH = '/boot/config/plugins/ssh-agent-guard/config.json';
     public const DEFAULT_TIMEOUT = 30;
     public const MIN_TIMEOUT = 5;
@@ -30,6 +30,7 @@ class Config
         return [
             'version' => self::VERSION,
             'enabled' => true,
+            'language' => 'en',
             'elevated_until' => 0,
             'command_timeout' => self::DEFAULT_TIMEOUT,
             'presets' => [
@@ -188,6 +189,7 @@ class Config
     {
         $merged = $defaults;
         $merged['enabled'] = isset($data['enabled']) ? (bool)$data['enabled'] : $defaults['enabled'];
+        $merged['language'] = in_array($data['language'] ?? '', ['en', 'es'], true) ? $data['language'] : $defaults['language'];
         $merged['elevated_until'] = isset($data['elevated_until']) ? max(0, (int)$data['elevated_until']) : 0;
         $merged['command_timeout'] = isset($data['command_timeout'])
             ? self::clampTimeout($data['command_timeout'])

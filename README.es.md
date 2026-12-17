@@ -10,6 +10,7 @@ En lugar de dar acceso `root` sin restricciones, cada clave de agente queda bloq
 
 ## Características principales
 
+- **WebUI bilingüe (ES / EN)**: selector de idioma español/inglés integrado en la cabecera (guardado en `config.json`).
 - **Asistente paso a paso (5 pasos)** dentro de Unraid (**Settings → SSH Agent Guard**).
 - **Kill Switch maestro**: pausa o reactiva el acceso de todos los agentes en 1 clic sin apagar el servicio SSH ni tocar tus claves personales.
 - **Permisos temporales (TTL)**: activa permisos elevados (por ejemplo, `docker restart`, `docker compose up/down`) durante 15, 30 o 60 minutos; al expirar vuelve automáticamente a Solo Lectura.

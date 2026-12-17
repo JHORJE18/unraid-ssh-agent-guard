@@ -369,3 +369,14 @@
   overflow-x: auto;
   margin: 6px 0 10px 0;
 }
+
+.sag-lang-select {
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(128,128,128,0.45);
+  background: rgba(128,128,128,0.14);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}

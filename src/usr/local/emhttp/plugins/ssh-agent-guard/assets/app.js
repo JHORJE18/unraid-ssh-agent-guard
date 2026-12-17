@@ -5,6 +5,290 @@
   const CSRF = appEl ? appEl.dataset.csrf : '';
   const API_URL = '/plugins/ssh-agent-guard/include/api.php';
 
+  const I18N = {
+    en: {
+      subtitle: 'Least-privilege, allowlist-enforced SSH gateway for AI agents & automation on Unraid',
+      tab_wizard: '1. Setup Wizard',
+      tab_dashboard: '2. Dashboard',
+      tab_agents: '3. Agents & Keys',
+      tab_permissions: '4. Permissions & Simulator',
+      tab_audit: '5. Audit Log',
+      wiz_title: 'Guided Setup Wizard',
+      wiz_intro: 'Follow these 5 steps to safely expose SSH on your LAN for AI agents without risking your Unraid array or flash drive.',
+      wiz_s1_title: 'Enable & Harden SSH',
+      wiz_s1_desc: 'Ensure SSH is enabled in Settings → Management Access (keep port 22 closed on your router!) and disable password logins so only SSH keys work.',
+      wiz_s2_title: 'Create Your First Agent Key',
+      wiz_s2_desc: 'Generate a dedicated Ed25519 keypair for your AI agent or paste an existing public key, locked to your workstation IP.',
+      wiz_s3_title: 'Review Default Presets & Scoped Paths',
+      wiz_s3_desc: 'By default, agents are Read-Only (Docker & System inspection + reading /mnt/user/appdata and /var/log). Secrets like *.env and /boot/config/ssh are always blocked.',
+      wiz_s4_title: 'Configure Your Client (~/.ssh/config)',
+      wiz_s4_desc: 'Save the downloaded private key to ~/.ssh/ on your PC (chmod 600 on Linux/macOS) and add the snippet from the Agents & Keys tab.',
+      wiz_s5_title: 'Verify Policy & Test Live',
+      wiz_s5_desc: 'Run these commands from your workstation to verify both allow and deny rules, then check the live audit feed below:',
+      btn_harden_passwords: 'Harden sshd_config (Disable Passwords)',
+      btn_harden: 'Harden sshd_config',
+      btn_restore_ssh: 'Restore sshd_config.bak',
+      btn_create_agent_key: '+ Create / Generate Agent Key',
+      btn_customize_presets: 'Customize Presets & Paths',
+      btn_view_snippets: 'View Agent Snippets',
+      btn_open_sim: 'Open Simulator',
+      btn_check_last_logs: 'Check Last 5 Audit Events',
+      dash_kill_title: 'Master Kill Switch',
+      dash_kill_desc: 'Immediately pause or resume all agent SSH access without disabling Unraid\'s SSH daemon or removing your personal keys.',
+      dash_elev_title: 'Temporary Elevation (TTL)',
+      dash_elev_desc: 'Grant temporary permission for elevated presets (e.g., docker restart, docker compose up) to Elevated on Demand agents. Automatically reverts to Read-Only when expired.',
+      btn_elev_15: 'Elevate 15 min',
+      btn_elev_30: 'Elevate 30 min',
+      btn_elev_60: 'Elevate 60 min',
+      btn_revoke_now: 'Revoke Now',
+      dash_health_title: 'SSH Daemon & Security Health',
+      btn_sync_keys: 'Re-sync authorized_keys',
+      dash_timeout_title: 'Execution Settings',
+      dash_timeout_desc: 'Maximum execution time per SSH command before automatic termination (5–300 seconds).',
+      btn_save_timeout: 'Save Timeout',
+      dash_backup_title: 'Configuration Backup & Restore',
+      dash_backup_desc: 'Export your agents, rules, and path policies as JSON, or import an existing backup.',
+      btn_export: 'Export config.json',
+      btn_import: 'Import config.json',
+      agents_title: 'Configured Agents & SSH Keys',
+      agents_desc: 'Only keys inside the # BEGIN SSH-AGENT-GUARD block are managed; your personal keys are untouched.',
+      btn_add_agent: '+ Add Agent',
+      th_status: 'Status', th_id_name: 'ID / Name', th_profile: 'Profile', th_ip: 'Allowed IP / CIDR', th_notes: 'Notes', th_actions: 'Actions',
+      perm_presets_title: 'Permission Presets',
+      perm_presets_desc: 'Toggle built-in command groups. Each preset enforces strict flag and path safety.',
+      btn_save_presets: 'Save Presets',
+      perm_allowed_title: 'Allowed Paths (one per line)',
+      perm_allowed_desc: 'File commands (ls, cat, head, tail, grep, stat, find) and docker compose -f are strictly confined to these directories.',
+      perm_denied_title: 'Denied Paths & Patterns (one per line)',
+      perm_denied_desc: 'Always blocked even if inside an Allowed Path (supports prefixes and globs like *.env).',
+      btn_save_paths: 'Save Path Policies',
+      rules_title: 'Custom Command Rules',
+      rules_desc: 'Add exact, prefix, or regex rules for scripts or commands not covered by presets.',
+      btn_add_rule: '+ Add Custom Rule',
+      th_active: 'Active', th_name: 'Name', th_match: 'Match', th_pattern: 'Pattern', th_flags: 'Flags',
+      sim_title: 'Live Dry-Run Policy Simulator',
+      sim_desc: 'Test any command against the current policy without executing it.',
+      sim_placeholder: 'e.g. docker logs plex  OR  cat /boot/config/shadow',
+      btn_test_cmd: 'Test Command',
+      audit_title: 'SSH Audit Log',
+      audit_desc: 'Every command attempt (allowed or blocked) is logged to /var/log/ssh-agent-guard.log.',
+      btn_refresh: 'Refresh',
+      btn_clear_log: 'Clear Log',
+      opt_all_events: 'All Events',
+      opt_allowed_only: 'Allowed Only',
+      opt_denied_only: 'Denied Only',
+      log_search_ph: 'Filter by command, rule, or reason...',
+      lbl_auto_refresh: 'Auto-refresh (5s)',
+      th_time: 'Time (UTC)', th_result: 'Result', th_agent: 'Agent', th_ip_short: 'IP', th_command: 'Command', th_rule_reason: 'Rule / Reason', th_action: 'Action',
+      lbl_agent_id: 'Agent ID (slug, e.g. antigravity)',
+      lbl_display_name: 'Display Name',
+      lbl_profile: 'Permission Profile',
+      prof_readonly: 'Read-Only (Safest)',
+      prof_elev: 'Elevated on Demand (Unlocks during TTL)',
+      prof_docker: 'Docker Operator (Always allows Docker control)',
+      prof_custom: 'Custom (Presets + Custom Rules)',
+      lbl_from_ip: 'Allowed Source IP / CIDR (recommended)',
+      lbl_agent_enabled: 'Agent Enabled',
+      btn_gen_keypair: 'Generate New Ed25519 Keypair',
+      lbl_privkey_warn: 'Private Key (save this now — it will NOT be stored on Unraid!):',
+      btn_download_privkey: 'Download Private Key',
+      btn_copy_privkey: 'Copy Private Key',
+      lbl_privkey_hint: 'On Linux/macOS run chmod 600 ~/.ssh/id_ed25519_<id>. On Windows place in %USERPROFILE%\\.ssh\\.',
+      lbl_pubkey: 'SSH Public Key',
+      lbl_notes: 'Notes',
+      btn_cancel: 'Cancel',
+      btn_save_agent: 'Save Agent',
+      lbl_rule_name: 'Rule Name',
+      lbl_match_type: 'Match Type',
+      opt_prefix: 'Prefix (command starts with...)',
+      opt_exact: 'Exact match',
+      opt_regex: 'Regex (PCRE)',
+      lbl_pattern: 'Pattern',
+      lbl_description: 'Description',
+      lbl_rule_enabled: 'Rule Enabled',
+      lbl_req_elev: 'Require active Temporary Elevation (TTL)',
+      lbl_check_paths: 'Validate path arguments against Allowed/Denied Paths',
+      btn_save_rule: 'Save Rule',
+      // Dynamic strings
+      guard_active: 'GUARD ACTIVE',
+      guard_paused: 'PAUSED (KILL SWITCH)',
+      elevated_badge: 'ELEVATED',
+      kill_enabled_lbl: 'Enabled (Agents may connect within allowlist)',
+      kill_paused_lbl: 'Paused (All agent connections blocked)',
+      elev_inactive: 'Inactive (Read-Only mode enforced for on-demand agents)',
+      elev_active: 'Active — expires in',
+      no_agents: 'No agents configured yet. Click "+ Add Agent" or use the Setup Wizard.',
+      no_rules: 'No custom rules defined.',
+      no_logs: 'No audit events recorded yet.',
+      add_agent_first: '-- Add an agent first --',
+      all_agents: 'All Agents',
+      wiz_test_empty: 'Add an agent in Step 2 to generate test commands.',
+      modal_add_agent: 'Add Agent',
+      modal_edit_agent: 'Edit Agent',
+      modal_add_rule: 'Add Custom Rule',
+      modal_edit_rule: 'Edit Custom Rule',
+      active: 'Active', paused: 'Paused', pause: 'Pause', enable: 'Enable', edit: 'Edit', del: 'Delete',
+      copy_snippet: 'Copy ~/.ssh/config',
+      allow_exact: 'Allow Exact',
+      allowed: 'ALLOWED', denied: 'DENIED',
+      elevated_tag: 'Elevated',
+      commands_lbl: 'Commands:',
+      yes: 'Yes', no: 'No',
+      confirm_harden: 'Disable SSH password login and enforce key-only root login in sshd_config?\n\nA backup (sshd_config.bak) will be saved and Unraid WebUI Terminal (>_) always remains available.',
+      confirm_restore_ssh: 'Restore /boot/config/ssh/sshd_config from sshd_config.bak and restart sshd?',
+      confirm_del_agent: 'Delete agent',
+      confirm_del_rule: 'Delete this rule?',
+      confirm_clear_log: 'Clear all audit log entries?',
+      confirm_import: 'Overwrite current SSH Agent Guard configuration with imported JSON?',
+      confirm_allow_log: 'Add exact allow rule for:',
+      preset_labels: {}
+    },
+    es: {
+      subtitle: 'Pasarela SSH con privilegios mínimos y lista blanca para agentes de IA y automatización en Unraid',
+      tab_wizard: '1. Asistente',
+      tab_dashboard: '2. Panel',
+      tab_agents: '3. Agentes y Claves',
+      tab_permissions: '4. Permisos y Simulador',
+      tab_audit: '5. Log de Auditoría',
+      wiz_title: 'Asistente de Configuración Guiado',
+      wiz_intro: 'Sigue estos 5 pasos para activar SSH de forma segura en tu LAN para agentes de IA sin poner en riesgo el array ni el USB.',
+      wiz_s1_title: 'Activar y Endurecer SSH',
+      wiz_s1_desc: 'Asegúrate de activar SSH en Settings → Management Access (¡nunca abras el puerto 22 en el router!) y desactiva el login por contraseña.',
+      wiz_s2_title: 'Crear tu Primera Clave de Agente',
+      wiz_s2_desc: 'Genera un par de claves Ed25519 exclusivo para tu agente o pega una clave pública existente, restringida a la IP de tu PC.',
+      wiz_s3_title: 'Revisar Presets y Rutas Permitidas',
+      wiz_s3_desc: 'Por defecto los agentes son Solo Lectura (Docker, sistema y lectura en /mnt/user/appdata y /var/log). Secretos como *.env y /boot/config/ssh siempre están bloqueados.',
+      wiz_s4_title: 'Configurar tu Cliente (~/.ssh/config)',
+      wiz_s4_desc: 'Guarda la clave privada descargada en ~/.ssh/ de tu PC (chmod 600 en Linux/macOS) y añade el snippet de la pestaña Agentes y Claves.',
+      wiz_s5_title: 'Verificar Políticas y Probar en Vivo',
+      wiz_s5_desc: 'Ejecuta estos comandos desde tu PC para comprobar qué se permite y qué se bloquea, y revisa los eventos abajo:',
+      btn_harden_passwords: 'Endurecer sshd_config (Desactivar Contraseñas)',
+      btn_harden: 'Endurecer sshd_config',
+      btn_restore_ssh: 'Restaurar sshd_config.bak',
+      btn_create_agent_key: '+ Crear / Generar Clave de Agente',
+      btn_customize_presets: 'Personalizar Presets y Rutas',
+      btn_view_snippets: 'Ver Snippets de Agente',
+      btn_open_sim: 'Abrir Simulador',
+      btn_check_last_logs: 'Ver Últimos 5 Eventos',
+      dash_kill_title: 'Kill Switch Maestro',
+      dash_kill_desc: 'Pausa o reactiva al instante el acceso SSH de todos los agentes sin apagar el servicio SSH ni tocar tus claves personales.',
+      dash_elev_title: 'Elevación Temporal (TTL)',
+      dash_elev_desc: 'Concede permisos elevados temporales (ej. docker restart, docker compose up) a agentes "Bajo Demanda". Vuelve a Solo Lectura al expirar.',
+      btn_elev_15: 'Elevar 15 min',
+      btn_elev_30: 'Elevar 30 min',
+      btn_elev_60: 'Elevar 60 min',
+      btn_revoke_now: 'Revocar Ahora',
+      dash_health_title: 'Estado de SSH y Seguridad',
+      btn_sync_keys: 'Re-sincronizar authorized_keys',
+      dash_timeout_title: 'Ajustes de Ejecución',
+      dash_timeout_desc: 'Tiempo máximo de ejecución por comando SSH antes de terminarlo automáticamente (5–300 segundos).',
+      btn_save_timeout: 'Guardar Timeout',
+      dash_backup_title: 'Copia y Restauración de Config',
+      dash_backup_desc: 'Exporta tus agentes, reglas y rutas en JSON, o importa una copia de seguridad existente.',
+      btn_export: 'Exportar config.json',
+      btn_import: 'Importar config.json',
+      agents_title: 'Agentes y Claves SSH Configuradas',
+      agents_desc: 'Solo se gestionan las claves dentro del bloque # BEGIN SSH-AGENT-GUARD; tus claves personales no se tocan.',
+      btn_add_agent: '+ Añadir Agente',
+      th_status: 'Estado', th_id_name: 'ID / Nombre', th_profile: 'Perfil', th_ip: 'IP / CIDR Permitida', th_notes: 'Notas', th_actions: 'Acciones',
+      perm_presets_title: 'Presets de Permisos',
+      perm_presets_desc: 'Activa o desactiva grupos de comandos. Cada preset aplica listas blancas estrictas de flags y rutas.',
+      btn_save_presets: 'Guardar Presets',
+      perm_allowed_title: 'Rutas Permitidas (una por línea)',
+      perm_allowed_desc: 'Comandos de archivos (ls, cat, head, tail, grep, stat, find) y docker compose -f quedan confinados a estas carpetas.',
+      perm_denied_title: 'Rutas y Patrones Denegados (uno por línea)',
+      perm_denied_desc: 'Siempre bloqueados aunque estén dentro de una Ruta Permitida (admite prefijos y patrones como *.env).',
+      btn_save_paths: 'Guardar Políticas de Rutas',
+      rules_title: 'Reglas Personalizadas',
+      rules_desc: 'Añade reglas exactas, por prefijo o regex para scripts o comandos no cubiertos por los presets.',
+      btn_add_rule: '+ Añadir Regla',
+      th_active: 'Activa', th_name: 'Nombre', th_match: 'Tipo', th_pattern: 'Patrón', th_flags: 'Opciones',
+      sim_title: 'Simulador de Políticas en Vivo (Dry-Run)',
+      sim_desc: 'Prueba cualquier comando contra la política actual sin ejecutarlo.',
+      sim_placeholder: 'ej. docker logs plex  O  cat /boot/config/shadow',
+      btn_test_cmd: 'Probar Comando',
+      audit_title: 'Registro de Auditoría SSH',
+      audit_desc: 'Cada intento de comando (permitido o bloqueado) se guarda en /var/log/ssh-agent-guard.log.',
+      btn_refresh: 'Actualizar',
+      btn_clear_log: 'Limpiar Log',
+      opt_all_events: 'Todos los Eventos',
+      opt_allowed_only: 'Solo Permitidos',
+      opt_denied_only: 'Solo Denegados',
+      log_search_ph: 'Filtrar por comando, regla o motivo...',
+      lbl_auto_refresh: 'Auto-actualizar (5s)',
+      th_time: 'Fecha (UTC)', th_result: 'Resultado', th_agent: 'Agente', th_ip_short: 'IP', th_command: 'Comando', th_rule_reason: 'Regla / Motivo', th_action: 'Acción',
+      lbl_agent_id: 'ID del Agente (slug, ej. antigravity)',
+      lbl_display_name: 'Nombre Visible',
+      lbl_profile: 'Perfil de Permisos',
+      prof_readonly: 'Solo Lectura (Más seguro)',
+      prof_elev: 'Elevado Bajo Demanda (Se desbloquea con TTL)',
+      prof_docker: 'Operador Docker (Control de Docker siempre activo)',
+      prof_custom: 'Personalizado (Presets + Reglas)',
+      lbl_from_ip: 'IP / CIDR de Origen Permitida (recomendado)',
+      lbl_agent_enabled: 'Agente Activado',
+      btn_gen_keypair: 'Generar Nuevo Par de Claves Ed25519',
+      lbl_privkey_warn: 'Clave Privada (guárdala ahora — ¡NO se almacenará en Unraid!):',
+      btn_download_privkey: 'Descargar Clave Privada',
+      btn_copy_privkey: 'Copiar Clave Privada',
+      lbl_privkey_hint: 'En Linux/macOS ejecuta chmod 600 ~/.ssh/id_ed25519_<id>. En Windows guárdala en %USERPROFILE%\\.ssh\\.',
+      lbl_pubkey: 'Clave Pública SSH',
+      lbl_notes: 'Notas',
+      btn_cancel: 'Cancelar',
+      btn_save_agent: 'Guardar Agente',
+      lbl_rule_name: 'Nombre de la Regla',
+      lbl_match_type: 'Tipo de Coincidencia',
+      opt_prefix: 'Prefijo (el comando empieza por...)',
+      opt_exact: 'Coincidencia exacta',
+      opt_regex: 'Regex (PCRE)',
+      lbl_pattern: 'Patrón',
+      lbl_description: 'Descripción',
+      lbl_rule_enabled: 'Regla Activada',
+      lbl_req_elev: 'Requiere Elevación Temporal (TTL) activa',
+      lbl_check_paths: 'Validar rutas contra Rutas Permitidas/Denegadas',
+      btn_save_rule: 'Guardar Regla',
+      guard_active: 'PROTECCIÓN ACTIVA',
+      guard_paused: 'PAUSADO (KILL SWITCH)',
+      elevated_badge: 'ELEVADO',
+      kill_enabled_lbl: 'Activado (Los agentes pueden conectar según lista blanca)',
+      kill_paused_lbl: 'Pausado (Todas las conexiones de agentes bloqueadas)',
+      elev_inactive: 'Inactivo (Modo Solo Lectura activo para agentes bajo demanda)',
+      elev_active: 'Activo — expira en',
+      no_agents: 'Aún no hay agentes configurados. Pulsa "+ Añadir Agente" o usa el Asistente.',
+      no_rules: 'No hay reglas personalizadas.',
+      no_logs: 'Aún no hay eventos registrados.',
+      add_agent_first: '-- Añade un agente primero --',
+      all_agents: 'Todos los Agentes',
+      wiz_test_empty: 'Añade un agente en el Paso 2 para generar los comandos de prueba.',
+      modal_add_agent: 'Añadir Agente',
+      modal_edit_agent: 'Editar Agente',
+      modal_add_rule: 'Añadir Regla Personalizada',
+      modal_edit_rule: 'Editar Regla Personalizada',
+      active: 'Activo', paused: 'Pausado', pause: 'Pausar', enable: 'Activar', edit: 'Editar', del: 'Eliminar',
+      copy_snippet: 'Copiar ~/.ssh/config',
+      allow_exact: 'Permitir Exacto',
+      allowed: 'PERMITIDO', denied: 'DENEGADO',
+      elevated_tag: 'Elevado',
+      commands_lbl: 'Comandos:',
+      yes: 'Sí', no: 'No',
+      confirm_harden: '¿Desactivar el login SSH por contraseña y exigir solo clave en sshd_config?\n\nSe guardará copia en sshd_config.bak y la terminal web de Unraid (>_) siempre seguirá accesible.',
+      confirm_restore_ssh: '¿Restaurar /boot/config/ssh/sshd_config desde sshd_config.bak y reiniciar sshd?',
+      confirm_del_agent: '¿Eliminar agente',
+      confirm_del_rule: '¿Eliminar esta regla?',
+      confirm_clear_log: '¿Vaciar todo el registro de auditoría?',
+      confirm_import: '¿Sobrescribir la configuración actual con el JSON importado?',
+      confirm_allow_log: '¿Añadir regla exacta para permitir:',
+      preset_labels: {
+        sys_readonly: { label: 'Sistema (Solo Lectura)', desc: 'Inspección básica de salud y recursos (df, free, uptime, uname, lsblk, date, whoami, id) con flags seguros.' },
+        docker_readonly: { label: 'Docker (Solo Lectura)', desc: 'Ver contenedores, logs (sin -f), stats (--no-stream), imágenes, redes, volúmenes y estado de compose.' },
+        docker_inspect: { label: 'Docker Inspect y Compose Config', desc: 'Inspección profunda. Aviso: la salida puede mostrar variables de entorno y secretos del contenedor.' },
+        docker_control: { label: 'Control de Docker', desc: 'Iniciar, parar, reiniciar contenedores y ejecutar docker compose up/down/pull/restart.' },
+        files_readonly: { label: 'Lectura de Archivos Acotada', desc: 'Leer archivos y carpetas (ls, cat, head, tail, grep, stat, find) estrictamente dentro de Rutas Permitidas.' },
+        unraid_status: { label: 'Estado Hardware y Array Unraid', desc: 'Consultar temperaturas, salud SMART (-H/-A/-i en /dev/sd*|nvme*|hd*) y estado del array (mdcmd status).' }
+      }
+    }
+  };
+
+  let currentLang = 'en';
   let state = {
     config: null,
     presets_catalog: {},
@@ -15,6 +299,22 @@
   };
   let elevTimer = null;
   let logTimer = null;
+
+  function t(key) {
+    return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+  }
+
+  function applyStaticI18n() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.dataset.i18n;
+      el.textContent = t(key);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      el.placeholder = t(el.dataset.i18nPlaceholder);
+    });
+    const langSel = document.getElementById('sag-lang-select');
+    if (langSel) langSel.value = currentLang;
+  }
 
   function toast(msg, isError = false) {
     const el = document.getElementById('sag-toast');
@@ -33,7 +333,6 @@
   }
 
   async function apiPost(action, body = {}) {
-    // Unraid Dynamix local_prepend.php requires form-urlencoded $_POST['csrf_token']
     const form = new URLSearchParams();
     form.set('csrf_token', CSRF);
     form.set('action', action);
@@ -63,6 +362,7 @@
   }
 
   function renderAll() {
+    applyStaticI18n();
     renderHeader();
     renderDashboard();
     renderWizardStatus();
@@ -74,10 +374,10 @@
     const cfg = state.config;
     const badge = document.getElementById('sag-global-badge');
     if (cfg.enabled) {
-      badge.textContent = 'GUARD ACTIVE';
+      badge.textContent = t('guard_active');
       badge.className = 'sag-badge sag-badge-ok';
     } else {
-      badge.textContent = 'PAUSED (KILL SWITCH)';
+      badge.textContent = t('guard_paused');
       badge.className = 'sag-badge sag-badge-danger';
     }
 
@@ -88,7 +388,7 @@
       elevBadge.className = 'sag-badge sag-badge-warn';
       const mins = Math.floor(remaining / 60);
       const secs = remaining % 60;
-      elevBadge.textContent = `ELEVATED (${mins}m ${secs}s)`;
+      elevBadge.textContent = `${t('elevated_badge')} (${mins}m ${secs}s)`;
     } else {
       elevBadge.style.display = 'none';
     }
@@ -98,23 +398,22 @@
     const s = state.ssh_status || {};
     const el = document.getElementById('wiz-ssh-status');
     el.innerHTML = [
-      `SSHD Running: <strong>${s.sshd_running ? 'Yes' : 'No (enable in Settings → Management Access)'}</strong>`,
-      `Password Auth Disabled: <strong>${s.password_auth_disabled ? 'Yes' : 'No'}</strong>`,
-      `Keys Synced: <strong>${s.keys_synced ? 'Yes' : 'No'}</strong>`
+      `SSHD: <strong>${s.sshd_running ? t('yes') : t('no')}</strong>`,
+      `Password Auth Off: <strong>${s.password_auth_disabled ? t('yes') : t('no')}</strong>`,
+      `Keys Synced: <strong>${s.keys_synced ? t('yes') : t('no')}</strong>`
     ].join(' &nbsp;|&nbsp; ');
 
-    const wizRestore = document.getElementById('wiz-btn-restore-ssh');
-    wizRestore.style.display = s.has_sshd_backup ? 'inline-block' : 'none';
+    document.getElementById('wiz-btn-restore-ssh').style.display = s.has_sshd_backup ? 'inline-block' : 'none';
 
     const agents = state.config.agents || [];
     const testBox = document.getElementById('wiz-test-commands');
     if (agents.length > 0) {
       const id = agents[0].id;
       testBox.textContent =
-        `# Should be ALLOWED:\nssh unraid-${id} "docker ps"\n\n` +
-        `# Should be DENIED:\nssh unraid-${id} "cat /boot/config/shadow"`;
+        `# ${t('allowed')}:\nssh unraid-${id} "docker ps"\n\n` +
+        `# ${t('denied')}:\nssh unraid-${id} "cat /boot/config/shadow"`;
     } else {
-      testBox.textContent = 'Add an agent in Step 2 to generate test commands.';
+      testBox.textContent = t('wiz_test_empty');
     }
   }
 
@@ -123,8 +422,8 @@
     const ks = document.getElementById('dash-kill-switch');
     ks.checked = !!cfg.enabled;
     document.getElementById('dash-kill-label').textContent = cfg.enabled
-      ? 'Enabled (Agents may connect within allowlist)'
-      : 'Paused (All agent connections blocked)';
+      ? t('kill_enabled_lbl')
+      : t('kill_paused_lbl');
 
     const elevStatus = document.getElementById('dash-elev-status');
     const revokeBtn = document.getElementById('dash-btn-revoke-elev');
@@ -132,20 +431,20 @@
     if (remaining > 0) {
       const mins = Math.floor(remaining / 60);
       const secs = remaining % 60;
-      elevStatus.textContent = `Active — expires in ${mins}m ${secs}s`;
+      elevStatus.textContent = `${t('elev_active')} ${mins}m ${secs}s`;
       revokeBtn.style.display = 'inline-block';
     } else {
-      elevStatus.textContent = 'Inactive (Read-Only mode enforced for on-demand agents)';
+      elevStatus.textContent = t('elev_inactive');
       revokeBtn.style.display = 'none';
     }
 
     const s = state.ssh_status || {};
     const health = document.getElementById('dash-ssh-health');
     health.innerHTML = `
-      <div class="sag-health-item">SSHD Service: <strong>${s.sshd_running ? 'Running' : 'Stopped'}</strong></div>
-      <div class="sag-health-item">Password Login: <strong>${s.password_auth_disabled ? 'Disabled (Secure)' : 'Enabled (Hardening recommended)'}</strong></div>
-      <div class="sag-health-item">Root Login: <strong>${s.permit_root_prohibit_password ? 'Key-Only' : 'Unrestricted'}</strong></div>
-      <div class="sag-health-item">Authorized Keys Block: <strong>${s.keys_synced ? 'Synced' : 'Not Synced'}</strong></div>
+      <div class="sag-health-item">SSHD: <strong>${s.sshd_running ? t('yes') : t('no')}</strong></div>
+      <div class="sag-health-item">Password Auth Off: <strong>${s.password_auth_disabled ? t('yes') : t('no')}</strong></div>
+      <div class="sag-health-item">Root Key-Only: <strong>${s.permit_root_prohibit_password ? t('yes') : t('no')}</strong></div>
+      <div class="sag-health-item">Authorized Keys Synced: <strong>${s.keys_synced ? t('yes') : t('no')}</strong></div>
     `;
 
     document.getElementById('dash-btn-restore-ssh').style.display = s.has_sshd_backup ? 'inline-block' : 'none';
@@ -156,21 +455,21 @@
     const tbody = document.querySelector('#agents-table tbody');
     const agents = state.config.agents || [];
     if (agents.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6">No agents configured yet. Click "+ Add Agent" or use the Setup Wizard.</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="6">${esc(t('no_agents'))}</td></tr>`;
     } else {
       tbody.innerHTML = agents.map(a => `
         <tr>
-          <td><span class="sag-badge ${a.enabled ? 'sag-badge-ok' : 'sag-badge-neutral'}">${a.enabled ? 'Active' : 'Paused'}</span></td>
+          <td><span class="sag-badge ${a.enabled ? 'sag-badge-ok' : 'sag-badge-neutral'}">${a.enabled ? t('active') : t('paused')}</span></td>
           <td><strong>${esc(a.id)}</strong><br><small>${esc(a.name)}</small></td>
           <td><code>${esc(a.profile)}</code></td>
           <td><code>${esc(a.from_ip || 'Any IP')}</code></td>
           <td>${esc(a.notes || '')}</td>
           <td>
             <div class="sag-btn-group">
-              <button class="sag-btn sag-btn-sm" data-act="toggle-agent" data-id="${esc(a.id)}" data-next="${!a.enabled}">${a.enabled ? 'Pause' : 'Enable'}</button>
-              <button class="sag-btn sag-btn-sm" data-act="edit-agent" data-id="${esc(a.id)}">Edit</button>
-              <button class="sag-btn sag-btn-sm" data-act="copy-snippet" data-id="${esc(a.id)}">Copy ~/.ssh/config</button>
-              <button class="sag-btn sag-btn-sm sag-btn-danger" data-act="del-agent" data-id="${esc(a.id)}">Delete</button>
+              <button class="sag-btn sag-btn-sm" data-act="toggle-agent" data-id="${esc(a.id)}" data-next="${!a.enabled}">${a.enabled ? t('pause') : t('enable')}</button>
+              <button class="sag-btn sag-btn-sm" data-act="edit-agent" data-id="${esc(a.id)}">${t('edit')}</button>
+              <button class="sag-btn sag-btn-sm" data-act="copy-snippet" data-id="${esc(a.id)}">${t('copy_snippet')}</button>
+              <button class="sag-btn sag-btn-sm sag-btn-danger" data-act="del-agent" data-id="${esc(a.id)}">${t('del')}</button>
             </div>
           </td>
         </tr>
@@ -180,11 +479,11 @@
     const simSel = document.getElementById('sim-agent');
     simSel.innerHTML = agents.length
       ? agents.map(a => `<option value="${esc(a.id)}">${esc(a.id)} (${esc(a.profile)})</option>`).join('')
-      : '<option value="">-- Add an agent first --</option>';
+      : `<option value="">${esc(t('add_agent_first'))}</option>`;
 
     const logAgentSel = document.getElementById('log-filter-agent');
     const prevVal = logAgentSel.value;
-    logAgentSel.innerHTML = '<option value="">All Agents</option>' +
+    logAgentSel.innerHTML = `<option value="">${esc(t('all_agents'))}</option>` +
       agents.map(a => `<option value="${esc(a.id)}">${esc(a.id)}</option>`).join('');
     logAgentSel.value = prevVal;
   }
@@ -193,17 +492,21 @@
     const cfg = state.config;
     const cat = state.presets_catalog || {};
     const list = document.getElementById('presets-list');
+    const trPresets = (I18N[currentLang] && I18N[currentLang].preset_labels) || {};
+
     list.innerHTML = Object.entries(cat).map(([key, info]) => {
       const checked = cfg.presets && cfg.presets[key] ? 'checked' : '';
+      const lbl = (trPresets[key] && trPresets[key].label) || info.label;
+      const desc = (trPresets[key] && trPresets[key].desc) || info.description;
       return `
         <div class="sag-preset-item">
           <label class="sag-checkbox-inline">
             <input type="checkbox" class="sag-preset-cb" data-preset="${esc(key)}" ${checked}>
-            <strong>${esc(info.label)}</strong>
-            ${info.elevated ? '<span class="sag-badge sag-badge-warn">Elevated</span>' : ''}
+            <strong>${esc(lbl)}</strong>
+            ${info.elevated ? `<span class="sag-badge sag-badge-warn">${esc(t('elevated_tag'))}</span>` : ''}
           </label>
-          <div style="font-size:12px;opacity:0.85;margin-top:3px;">${esc(info.description)}</div>
-          <div class="sag-preset-cmds">Commands: ${info.commands.map(c => `<code>${esc(c)}</code>`).join(', ')}</div>
+          <div style="font-size:12px;opacity:0.85;margin-top:3px;">${esc(desc)}</div>
+          <div class="sag-preset-cmds">${esc(t('commands_lbl'))} ${info.commands.map(c => `<code>${esc(c)}</code>`).join(', ')}</div>
         </div>
       `;
     }).join('');
@@ -214,7 +517,7 @@
     const rulesBody = document.querySelector('#rules-table tbody');
     const rules = cfg.custom_rules || [];
     if (rules.length === 0) {
-      rulesBody.innerHTML = '<tr><td colspan="6">No custom rules defined.</td></tr>';
+      rulesBody.innerHTML = `<tr><td colspan="6">${esc(t('no_rules'))}</td></tr>`;
     } else {
       rulesBody.innerHTML = rules.map(r => `
         <tr>
@@ -225,8 +528,8 @@
           <td>${r.require_elevation ? '<span class="sag-badge sag-badge-warn">TTL</span> ' : ''}${r.check_paths ? '<span class="sag-badge sag-badge-neutral">Paths</span>' : ''}</td>
           <td>
             <div class="sag-btn-group">
-              <button class="sag-btn sag-btn-sm" data-act="edit-rule" data-id="${esc(r.id)}">Edit</button>
-              <button class="sag-btn sag-btn-sm sag-btn-danger" data-act="del-rule" data-id="${esc(r.id)}">Delete</button>
+              <button class="sag-btn sag-btn-sm" data-act="edit-rule" data-id="${esc(r.id)}">${t('edit')}</button>
+              <button class="sag-btn sag-btn-sm sag-btn-danger" data-act="del-rule" data-id="${esc(r.id)}">${t('del')}</button>
             </div>
           </td>
         </tr>
@@ -242,18 +545,18 @@
       const data = await apiGet('audit_log', { status, agent, search });
       const tbody = document.querySelector('#audit-table tbody');
       if (!data.logs.length) {
-        tbody.innerHTML = '<tr><td colspan="7">No audit events recorded yet.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="7">${esc(t('no_logs'))}</td></tr>`;
         return;
       }
       tbody.innerHTML = data.logs.map(row => `
         <tr>
           <td><small>${esc(row.ts)}</small></td>
-          <td><span class="sag-badge ${row.allowed ? 'sag-badge-ok' : 'sag-badge-danger'}">${row.allowed ? 'ALLOW' : 'DENY'}</span></td>
+          <td><span class="sag-badge ${row.allowed ? 'sag-badge-ok' : 'sag-badge-danger'}">${row.allowed ? t('allowed') : t('denied')}</span></td>
           <td><code>${esc(row.agent)}</code></td>
           <td><code>${esc(row.ip)}</code></td>
           <td><code>${esc(row.cmd)}</code></td>
           <td><small><strong>${esc(row.rule)}</strong>: ${esc(row.reason)}</small></td>
-          <td>${!row.allowed && row.cmd ? `<button class="sag-btn sag-btn-sm" data-act="allow-log" data-cmd="${esc(row.cmd)}">Allow Exact</button>` : ''}</td>
+          <td>${!row.allowed && row.cmd ? `<button class="sag-btn sag-btn-sm" data-act="allow-log" data-cmd="${esc(row.cmd)}">${t('allow_exact')}</button>` : ''}</td>
         </tr>
       `).join('');
     } catch (err) {
@@ -265,6 +568,12 @@
     try {
       const data = await apiGet('state');
       state = data;
+      const cfgLang = state.config && state.config.language;
+      if (cfgLang && I18N[cfgLang]) {
+        currentLang = cfgLang;
+      } else if (navigator.language && navigator.language.toLowerCase().startsWith('es')) {
+        currentLang = 'es';
+      }
       renderAll();
       if (!elevTimer) {
         elevTimer = setInterval(() => {
@@ -280,7 +589,7 @@
   }
 
   function openAgentModal(agent = null) {
-    document.getElementById('modal-agent-title').textContent = agent ? `Edit Agent: ${agent.id}` : 'Add Agent';
+    document.getElementById('modal-agent-title').textContent = agent ? `${t('modal_edit_agent')}: ${agent.id}` : t('modal_add_agent');
     document.getElementById('agent-edit-mode').value = agent ? 'edit' : 'new';
     const idInput = document.getElementById('agent-id');
     idInput.value = agent ? agent.id : '';
@@ -296,7 +605,7 @@
   }
 
   function openRuleModal(rule = null) {
-    document.getElementById('modal-rule-title').textContent = rule ? 'Edit Custom Rule' : 'Add Custom Rule';
+    document.getElementById('modal-rule-title').textContent = rule ? t('modal_edit_rule') : t('modal_add_rule');
     document.getElementById('rule-id').value = rule ? rule.id : '';
     document.getElementById('rule-name').value = rule ? rule.name : '';
     document.getElementById('rule-match-type').value = rule ? rule.match_type : 'prefix';
@@ -307,6 +616,17 @@
     document.getElementById('rule-check-paths').checked = rule ? !!rule.check_paths : true;
     document.getElementById('modal-rule').style.display = 'flex';
   }
+
+  // Language switcher
+  document.getElementById('sag-lang-select').addEventListener('change', async e => {
+    const lang = e.target.value;
+    currentLang = I18N[lang] ? lang : 'en';
+    renderAll();
+    try {
+      const data = await apiPost('set_language', { language: currentLang });
+      state.config = data.config;
+    } catch (err) { toast(err.message, true); }
+  });
 
   // Event Wiring
   document.querySelectorAll('.sag-tab').forEach(btn => {
@@ -326,7 +646,7 @@
       const data = await apiPost('toggle_global', { enabled: e.target.checked });
       state.config = data.config;
       renderAll();
-      toast(e.target.checked ? 'SSH Agent Guard enabled.' : 'Global Kill Switch activated.');
+      toast(e.target.checked ? t('guard_active') : t('guard_paused'));
     } catch (err) { toast(err.message, true); }
   });
 
@@ -336,7 +656,7 @@
         const data = await apiPost('set_elevation', { minutes: Number(btn.dataset.elevate) });
         state.config = data.config;
         renderAll();
-        toast(`Temporary elevation granted for ${btn.dataset.elevate} minutes.`);
+        toast(`${t('elevated_badge')}: ${btn.dataset.elevate} min`);
       } catch (err) { toast(err.message, true); }
     });
   });
@@ -346,14 +666,12 @@
       const data = await apiPost('clear_elevation');
       state.config = data.config;
       renderAll();
-      toast('Temporary elevation revoked.');
+      toast(t('elev_inactive'));
     } catch (err) { toast(err.message, true); }
   });
 
   async function doHarden() {
-    if (!confirm('Disable SSH password login and enforce key-only root login in sshd_config?\n\nA backup (sshd_config.bak) will be saved and Unraid WebUI Terminal (>_) always remains available.')) {
-      return;
-    }
+    if (!confirm(t('confirm_harden'))) return;
     try {
       const data = await apiPost('harden_ssh');
       state.ssh_status = data.ssh_status;
@@ -365,7 +683,7 @@
   document.getElementById('wiz-btn-harden').addEventListener('click', doHarden);
 
   async function doRestoreSsh() {
-    if (!confirm('Restore /boot/config/ssh/sshd_config from sshd_config.bak and restart sshd?')) return;
+    if (!confirm(t('confirm_restore_ssh'))) return;
     try {
       const data = await apiPost('restore_ssh_backup');
       state.ssh_status = data.ssh_status;
@@ -381,7 +699,7 @@
       const data = await apiPost('sync_keys');
       state.ssh_status = data.ssh_status;
       renderAll();
-      toast('Authorized keys synced.');
+      toast('OK');
     } catch (err) { toast(err.message, true); }
   });
 
@@ -391,7 +709,7 @@
       const data = await apiPost('save_settings', { command_timeout });
       state.config = data.config;
       renderAll();
-      toast(`Command timeout set to ${data.config.command_timeout}s.`);
+      toast(`Timeout: ${data.config.command_timeout}s`);
     } catch (err) { toast(err.message, true); }
   });
 
@@ -413,13 +731,14 @@
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      if (!confirm('Overwrite current SSH Agent Guard configuration with imported JSON?')) return;
+      if (!confirm(t('confirm_import'))) return;
       const data = await apiPost('import_config', { config: parsed });
       state.config = data.config;
       state.ssh_status = data.ssh_status;
+      if (state.config.language && I18N[state.config.language]) currentLang = state.config.language;
       renderAll();
-      toast('Configuration imported and SSH keys synced.');
-    } catch (err) { toast('Import failed: ' + err.message, true); }
+      toast('OK');
+    } catch (err) { toast(err.message, true); }
   });
 
   document.getElementById('wiz-btn-check-logs').addEventListener('click', async () => {
@@ -428,11 +747,11 @@
       const data = await apiGet('audit_log', { limit: 5 });
       box.style.display = 'block';
       if (!data.logs.length) {
-        box.textContent = 'No audit events recorded yet.';
+        box.textContent = t('no_logs');
         return;
       }
       box.innerHTML = data.logs.map(r =>
-        `<div><span class="sag-badge ${r.allowed ? 'sag-badge-ok' : 'sag-badge-danger'}">${r.allowed ? 'ALLOW' : 'DENY'}</span> <code>${esc(r.agent)}</code>: <code>${esc(r.cmd)}</code> <small>(${esc(r.rule)})</small></div>`
+        `<div><span class="sag-badge ${r.allowed ? 'sag-badge-ok' : 'sag-badge-danger'}">${r.allowed ? t('allowed') : t('denied')}</span> <code>${esc(r.agent)}</code>: <code>${esc(r.cmd)}</code> <small>(${esc(r.rule)})</small></div>`
       ).join('');
     } catch (err) { toast(err.message, true); }
   });
@@ -450,7 +769,7 @@
       document.getElementById('agent-pubkey').value = data.public;
       document.getElementById('agent-privkey').value = data.private;
       document.getElementById('generated-privkey-box').style.display = 'block';
-      toast('Keypair generated. Save the private key now!');
+      toast('OK');
     } catch (err) { toast(err.message, true); }
   });
 
@@ -467,8 +786,8 @@
   document.getElementById('btn-copy-privkey').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(document.getElementById('agent-privkey').value);
-      toast('Private key copied to clipboard!');
-    } catch (err) { toast('Clipboard copy failed: ' + err.message, true); }
+      toast('OK');
+    } catch (err) { toast(err.message, true); }
   });
 
   document.getElementById('btn-save-agent').addEventListener('click', async () => {
@@ -486,7 +805,7 @@
       state.config = data.config;
       document.getElementById('modal-agent').style.display = 'none';
       renderAll();
-      toast('Agent saved & SSH keys synced.');
+      toast('OK');
     } catch (err) { toast(err.message, true); }
   });
 
@@ -504,16 +823,16 @@
         const agent = (state.config.agents || []).find(a => a.id === id);
         if (agent) openAgentModal(agent);
       } else if (act === 'del-agent') {
-        if (!confirm(`Delete agent '${id}'?`)) return;
+        if (!confirm(`${t('confirm_del_agent')} '${id}'?`)) return;
         const data = await apiPost('delete_agent', { id });
         state.config = data.config;
         renderAll();
-        toast('Agent deleted.');
+        toast('OK');
       } else if (act === 'copy-snippet') {
         const host = state.server_host.split(':')[0];
         const snippet = `Host unraid-${id}\n    HostName ${host}\n    User root\n    IdentityFile ~/.ssh/id_ed25519_${id}\n    IdentitiesOnly yes\n`;
         await navigator.clipboard.writeText(snippet);
-        toast('Copied ~/.ssh/config snippet to clipboard!');
+        toast('OK');
       }
     } catch (err) { toast(err.message, true); }
   });
@@ -527,7 +846,7 @@
       const data = await apiPost('save_presets', { presets });
       state.config = data.config;
       renderAll();
-      toast('Presets saved.');
+      toast('OK');
     } catch (err) { toast(err.message, true); }
   });
 
@@ -538,7 +857,7 @@
       const data = await apiPost('save_paths', { allowed_paths, denied_paths });
       state.config = data.config;
       renderAll();
-      toast('Path policies saved.');
+      toast('OK');
     } catch (err) { toast(err.message, true); }
   });
 
@@ -559,7 +878,7 @@
       state.config = data.config;
       document.getElementById('modal-rule').style.display = 'none';
       renderAll();
-      toast('Custom rule saved.');
+      toast('OK');
     } catch (err) { toast(err.message, true); }
   });
 
@@ -576,11 +895,11 @@
         const r = (state.config.custom_rules || []).find(x => x.id === id);
         if (r) openRuleModal(r);
       } else if (act === 'del-rule') {
-        if (!confirm('Delete this rule?')) return;
+        if (!confirm(t('confirm_del_rule'))) return;
         const data = await apiPost('delete_rule', { id });
         state.config = data.config;
         renderAll();
-        toast('Rule deleted.');
+        toast('OK');
       }
     } catch (err) { toast(err.message, true); }
   });
@@ -594,7 +913,7 @@
       const r = data.result;
       box.style.display = 'block';
       box.style.borderColor = r.allowed ? '#1f7a3e' : '#b3261e';
-      box.innerHTML = `<strong>${r.allowed ? 'ALLOWED' : 'DENIED'}</strong> (rule: <code>${esc(r.rule)}</code>) — ${esc(r.reason)}`;
+      box.innerHTML = `<strong>${r.allowed ? t('allowed') : t('denied')}</strong> (${esc(r.rule)}) — ${esc(r.reason)}`;
     } catch (err) { toast(err.message, true); }
   });
 
@@ -608,11 +927,11 @@
   });
 
   document.getElementById('btn-clear-log').addEventListener('click', async () => {
-    if (!confirm('Clear all audit log entries?')) return;
+    if (!confirm(t('confirm_clear_log'))) return;
     try {
       await apiPost('clear_audit_log');
       loadAuditLog();
-      toast('Audit log cleared.');
+      toast('OK');
     } catch (err) { toast(err.message, true); }
   });
 
@@ -620,12 +939,12 @@
     const btn = e.target.closest('button[data-act="allow-log"]');
     if (!btn) return;
     const cmd = btn.dataset.cmd;
-    if (!confirm(`Add exact allow rule for:\n${cmd}`)) return;
+    if (!confirm(`${t('confirm_allow_log')}\n${cmd}`)) return;
     try {
       const data = await apiPost('allow_from_log', { cmd });
       state.config = data.config;
       renderAll();
-      toast('Exact rule added!');
+      toast('OK');
     } catch (err) { toast(err.message, true); }
   });
 
