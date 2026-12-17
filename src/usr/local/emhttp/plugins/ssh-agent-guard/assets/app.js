@@ -778,7 +778,7 @@
   document.getElementById('btn-download-privkey').addEventListener('click', () => {
     const id = document.getElementById('agent-id').value.trim() || 'unraid_agent';
     const priv = document.getElementById('agent-privkey').value;
-    const blob = new Blob([priv], { type: 'text/plain' });
+    const blob = new Blob([priv], { type: 'application/octet-stream' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `id_ed25519_${id}`;

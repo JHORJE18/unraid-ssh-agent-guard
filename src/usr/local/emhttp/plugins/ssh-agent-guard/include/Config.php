@@ -13,7 +13,7 @@ namespace SshAgentGuard;
 class Config
 {
     public const PLUGIN_NAME = 'ssh-agent-guard';
-    public const VERSION = '1.2.0';
+    public const VERSION = '1.2.1';
     public const DEFAULT_CONFIG_PATH = '/boot/config/plugins/ssh-agent-guard/config.json';
     public const DYNAMIX_CFG_PATH = '/boot/config/plugins/dynamix/dynamix.cfg';
     public const DEFAULT_TIMEOUT = 30;

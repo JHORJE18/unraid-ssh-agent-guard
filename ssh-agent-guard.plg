@@ -2,19 +2,23 @@
 <!DOCTYPE PLUGIN [
   <!ENTITY name      "ssh-agent-guard">
   <!ENTITY author    "JHORJE18">
-  <!ENTITY version   "1.2.0">
+  <!ENTITY version   "1.2.1">
   <!ENTITY pkgBuild  "1">
   <!ENTITY pkgName   "&name;-&version;-noarch-&pkgBuild;.txz">
   <!ENTITY launch    "Settings/SSHAgentGuard">
   <!ENTITY gitURL    "https://raw.githubusercontent.com/&author;/unraid-ssh-agent-guard/main">
   <!ENTITY pluginURL "&gitURL;/ssh-agent-guard.plg">
   <!ENTITY pkgURL    "&gitURL;/archive/&pkgName;">
-  <!ENTITY sha256    "eea930b5fcfe73c61f5a5d60665a36e943df615c80f7cd97c217e692a616f66d">
+  <!ENTITY sha256    "775d555ce3901be529afd492215ef07807b4481ac978596dd0f45e57956e901a">
 ]>
 
 <PLUGIN name="&name;" author="&author;" version="&version;" launch="&launch;" pluginURL="&pluginURL;" min="6.12.0" icon="https://raw.githubusercontent.com/&author;/unraid-ssh-agent-guard/main/assets/icon.png" support="https://github.com/&author;/unraid-ssh-agent-guard/issues">
 
 <CHANGES>
+### 1.2.1
+- Fixed Audit Log &amp; tables horizontal overflow on long commands/reasons (fixed table layout + word wrapping).
+- Changed downloaded private key MIME type to application/octet-stream so browsers do not append .txt.
+
 ### 1.2.0
 - Auto-detect Unraid's configured locale (/boot/config/plugins/dynamix/dynamix.cfg) as the default UI language.
 - Added custom SSH Agent Guard PNG icon to the plugin, WebUI header, and README.

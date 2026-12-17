@@ -144,10 +144,16 @@
   font-family: monospace;
 }
 
+.sag-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
 .sag-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
+  table-layout: fixed;
 }
 
 .sag-table th, .sag-table td {
@@ -155,6 +161,14 @@
   padding: 8px 10px;
   border-bottom: 1px solid rgba(128,128,128,0.2);
   vertical-align: middle;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.sag-table code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .sag-wizard-steps {

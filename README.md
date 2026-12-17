@@ -84,7 +84,7 @@ wrapper.php (PHP CLI)
 ## Desarrollo y Empaquetado
 
 ```bash
-# Regenerar archive/ssh-agent-guard-1.2.0-noarch-1.txz y actualizar SHA256 en ssh-agent-guard.plg
+# Regenerar archive/ssh-agent-guard-1.2.1-noarch-1.txz y actualizar SHA256 en ssh-agent-guard.plg
 python3 scripts/build-package.py
 
 # Verificar que el paquete coincide con el SHA256 del .plg
