@@ -2,19 +2,23 @@
 <!DOCTYPE PLUGIN [
   <!ENTITY name      "ssh-agent-guard">
   <!ENTITY author    "JHORJE18">
-  <!ENTITY version   "1.2.1">
+  <!ENTITY version   "1.3.0">
   <!ENTITY pkgBuild  "1">
   <!ENTITY pkgName   "&name;-&version;-noarch-&pkgBuild;.txz">
   <!ENTITY launch    "Settings/SSHAgentGuard">
   <!ENTITY gitURL    "https://raw.githubusercontent.com/&author;/unraid-ssh-agent-guard/main">
   <!ENTITY pluginURL "&gitURL;/ssh-agent-guard.plg">
   <!ENTITY pkgURL    "&gitURL;/archive/&pkgName;">
-  <!ENTITY sha256    "775d555ce3901be529afd492215ef07807b4481ac978596dd0f45e57956e901a">
+  <!ENTITY sha256    "5355dc59f9d0a66d321865e488fd5b2e2fe23ede5a4f2475bb05c3d178f4f6aa">
 ]>
 
 <PLUGIN name="&name;" author="&author;" version="&version;" launch="&launch;" pluginURL="&pluginURL;" min="6.12.0" icon="https://raw.githubusercontent.com/&author;/unraid-ssh-agent-guard/main/assets/icon.png" support="https://github.com/&author;/unraid-ssh-agent-guard/issues">
 
 <CHANGES>
+### 1.3.0
+- Bundled 3 AI Agent Skills (SKILL.md): ssh-agent-guard-setup, ssh-agent-guard-usage, and ssh-agent-guard-troubleshoot.
+- Added Tab 6 (AI Agent Skills) in the WebUI to preview, copy, or download SKILL.md files and install commands.
+
 ### 1.2.1
 - Fixed Audit Log &amp; tables horizontal overflow on long commands/reasons (fixed table layout + word wrapping).
 - Changed downloaded private key MIME type to application/octet-stream so browsers do not append .txt.

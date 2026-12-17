@@ -76,6 +76,42 @@ try {
             respond(true, ['config' => Config::load()]);
         }
 
+        if ($action === 'skills') {
+            $skillsDir = dirname(__DIR__) . '/skills';
+            $skills = [];
+            if (is_dir($skillsDir)) {
+                $dirs = glob($skillsDir . '/*', GLOB_ONLYDIR) ?: [];
+                sort($dirs);
+                foreach ($dirs as $dir) {
+                    $file = $dir . '/SKILL.md';
+                    if (!is_file($file)) {
+                        continue;
+                    }
+                    $content = (string)@file_get_contents($file);
+                    $id = basename($dir);
+                    $name = $id;
+                    $desc = '';
+                    if (preg_match('/^---\s*\n(.*?)\n---/s', $content, $m)) {
+                        if (preg_match('/^name:\s*(.+)$/m', $m[1], $mn)) {
+                            $name = trim($mn[1]);
+                        }
+                        if (preg_match('/^description:\s*>-\s*\n((?:\s+.+\n?)+)/m', $m[1], $md)) {
+                            $desc = trim((string)preg_replace('/\s+/', ' ', $md[1]));
+                        } elseif (preg_match('/^description:\s*(.+)$/m', $m[1], $md2)) {
+                            $desc = trim($md2[1]);
+                        }
+                    }
+                    $skills[] = [
+                        'id' => $id,
+                        'name' => $name,
+                        'description' => $desc,
+                        'content' => $content,
+                    ];
+                }
+            }
+            respond(true, ['skills' => $skills]);
+        }
+
         respond(false, ['error' => 'Unknown GET action'], 400);
     }
 

@@ -33,6 +33,8 @@ Instead of giving an agent unrestricted `root` shell access, every agent key is 
 - **Audit Log + 1-Click Allow**:
   - Every `ALLOW`, `DENY`, and `timeout` event is logged to `/var/log/ssh-agent-guard.log` (auto-rotated at 2 MB).
   - Filterable UI table with a **1-click "Allow Exact"** button on denied commands.
+- **Bundled AI Agent Skills (`skills/`)**:
+  - Includes 3 `SKILL.md` files (`ssh-agent-guard-setup`, `ssh-agent-guard-usage`, `ssh-agent-guard-troubleshoot`) directly in the repo and accessible from the **6. AI Agent Skills** WebUI tab.
 
 ---
 

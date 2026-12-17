@@ -13,6 +13,7 @@
       tab_agents: '3. Agents & Keys',
       tab_permissions: '4. Permissions & Simulator',
       tab_audit: '5. Audit Log',
+      tab_skills: '6. AI Agent Skills',
       wiz_title: 'Guided Setup Wizard',
       wiz_intro: 'Follow these 5 steps to safely expose SSH on your LAN for AI agents without risking your Unraid array or flash drive.',
       wiz_s1_title: 'Enable & Harden SSH',
@@ -33,6 +34,13 @@
       btn_view_snippets: 'View Agent Snippets',
       btn_open_sim: 'Open Simulator',
       btn_check_last_logs: 'Check Last 5 Audit Events',
+      btn_open_skills: 'AI Agent Skills',
+      skills_title: 'Bundled AI Agent Skills (SKILL.md)',
+      skills_desc: 'Install these skills in your AI agent (Antigravity, Claude Code, Codex, Cursor, Hermes) so it knows how to configure, operate, and troubleshoot SSH Agent Guard safely.',
+      btn_copy_install_cmd: 'Copy Install Command',
+      btn_copy_skill: 'Copy SKILL.md',
+      btn_download_skill: 'Download SKILL.md',
+      skill_preview: 'Preview SKILL.md',
       dash_kill_title: 'Master Kill Switch',
       dash_kill_desc: 'Immediately pause or resume all agent SSH access without disabling Unraid\'s SSH daemon or removing your personal keys.',
       dash_elev_title: 'Temporary Elevation (TTL)',
@@ -150,6 +158,7 @@
       tab_agents: '3. Agentes y Claves',
       tab_permissions: '4. Permisos y Simulador',
       tab_audit: '5. Log de Auditoría',
+      tab_skills: '6. Skills Agente IA',
       wiz_title: 'Asistente de Configuración Guiado',
       wiz_intro: 'Sigue estos 5 pasos para activar SSH de forma segura en tu LAN para agentes de IA sin poner en riesgo el array ni el USB.',
       wiz_s1_title: 'Activar y Endurecer SSH',
@@ -170,6 +179,13 @@
       btn_view_snippets: 'Ver Snippets de Agente',
       btn_open_sim: 'Abrir Simulador',
       btn_check_last_logs: 'Ver Últimos 5 Eventos',
+      btn_open_skills: 'Skills para Agente IA',
+      skills_title: 'Skills Integradas para Agentes de IA (SKILL.md)',
+      skills_desc: 'Instala estas skills en tu agente de IA (Antigravity, Claude Code, Codex, Cursor, Hermes) para que sepa configurar, usar y diagnosticar SSH Agent Guard de forma segura.',
+      btn_copy_install_cmd: 'Copiar Comando de Instalación',
+      btn_copy_skill: 'Copiar SKILL.md',
+      btn_download_skill: 'Descargar SKILL.md',
+      skill_preview: 'Ver contenido de SKILL.md',
       dash_kill_title: 'Kill Switch Maestro',
       dash_kill_desc: 'Pausa o reactiva al instante el acceso SSH de todos los agentes sin apagar el servicio SSH ni tocar tus claves personales.',
       dash_elev_title: 'Elevación Temporal (TTL)',
@@ -353,6 +369,7 @@
     document.querySelectorAll('.sag-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
     document.querySelectorAll('.sag-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tabName}`));
     if (tabName === 'audit') loadAuditLog();
+    if (tabName === 'skills') loadSkills();
   }
 
   function esc(str) {
@@ -948,6 +965,64 @@
       renderAll();
       toast('OK');
     } catch (err) { toast(err.message, true); }
+  });
+
+  let bundledSkills = [];
+
+  async function loadSkills() {
+    try {
+      const data = await apiGet('skills');
+      bundledSkills = data.skills || [];
+      const box = document.getElementById('skills-list');
+      if (!bundledSkills.length) {
+        box.innerHTML = '<div class="sag-card">No bundled skills found.</div>';
+        return;
+      }
+      box.innerHTML = bundledSkills.map((sk, idx) => `
+        <div class="sag-card">
+          <div class="sag-card-head">
+            <div>
+              <h3 style="margin-bottom:4px;"><code>${esc(sk.name)}</code></h3>
+              <p style="margin:0;opacity:0.88;">${esc(sk.description)}</p>
+            </div>
+            <div class="sag-btn-group">
+              <button class="sag-btn sag-btn-sm" data-skill-act="copy" data-idx="${idx}">${esc(t('btn_copy_skill'))}</button>
+              <button class="sag-btn sag-btn-sm sag-btn-primary" data-skill-act="download" data-idx="${idx}">${esc(t('btn_download_skill'))}</button>
+            </div>
+          </div>
+          <details>
+            <summary style="cursor:pointer;font-weight:600;font-size:13px;">${esc(t('skill_preview'))}</summary>
+            <pre class="sag-codeblock" style="margin-top:8px;white-space:pre-wrap;">${esc(sk.content)}</pre>
+          </details>
+        </div>
+      `).join('');
+    } catch (err) { toast(err.message, true); }
+  }
+
+  document.getElementById('btn-copy-skills-cmd').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById('skills-install-cmd').textContent);
+      toast('OK');
+    } catch (err) { toast(err.message, true); }
+  });
+
+  document.getElementById('skills-list').addEventListener('click', async e => {
+    const btn = e.target.closest('button[data-skill-act]');
+    if (!btn) return;
+    const sk = bundledSkills[Number(btn.dataset.idx)];
+    if (!sk) return;
+    if (btn.dataset.skillAct === 'copy') {
+      try {
+        await navigator.clipboard.writeText(sk.content);
+        toast('OK');
+      } catch (err) { toast(err.message, true); }
+    } else if (btn.dataset.skillAct === 'download') {
+      const blob = new Blob([sk.content], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${sk.id}-SKILL.md`;
+      a.click();
+    }
   });
 
   loadState();
