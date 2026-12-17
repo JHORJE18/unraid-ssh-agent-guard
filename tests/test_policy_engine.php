@@ -93,7 +93,8 @@ assertTrue(PolicyEngine::evaluate($cfg, 'ro-agent', 'cat /mnt/user/appdata/stack
 assertTrue(PolicyEngine::evaluate($cfg, 'ro-agent', 'cat /boot/config/shadow', $now)['allowed'] === false, 'Block /boot/config/shadow');
 assertTrue(PolicyEngine::evaluate($cfg, 'ro-agent', 'tail -f /var/log/syslog', $now)['allowed'] === false, 'Block tail -f');
 assertTrue(PolicyEngine::evaluate($cfg, 'ro-agent', 'tail -n 50 /var/log/syslog', $now)['allowed'] === true, 'Allow tail -n 50');
-assertTrue(PolicyEngine::evaluate($cfg, 'ro-agent', 'grep -n /boot/config/shadow /mnt/user/appdata/x.txt', $now)['allowed'] === false, 'Block grep -n /boot/config/shadow bypass');
+assertTrue(PolicyEngine::evaluate($cfg, 'ro-agent', 'grep -n foo /boot/config/shadow', $now)['allowed'] === false, 'Block grep -n foo /boot/config/shadow');
+assertTrue(PolicyEngine::evaluate($cfg, 'ro-agent', 'grep -e foo /boot/config/shadow', $now)['allowed'] === false, 'Block grep -e foo /boot/config/shadow');
 assertTrue(PolicyEngine::evaluate($cfg, 'ro-agent', 'grep -f /boot/config/shadow /mnt/user/appdata/x.txt', $now)['allowed'] === false, 'Block grep -f');
 assertTrue(PolicyEngine::evaluate($cfg, 'ro-agent', 'grep --file=/boot/config/shadow foo /mnt/user/appdata/x.txt', $now)['allowed'] === false, 'Block grep --file=');
 assertTrue(PolicyEngine::evaluate($cfg, 'ro-agent', 'grep -R foo /mnt/user/appdata', $now)['allowed'] === false, 'Block grep -R symlink traversal');
