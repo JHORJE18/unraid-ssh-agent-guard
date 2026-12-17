@@ -53,6 +53,7 @@ try {
             $config = Config::load();
             respond(true, [
                 'config' => $config,
+                'unraid_language' => Config::detectUnraidLanguage(),
                 'presets_catalog' => PolicyEngine::getPresetsCatalog(),
                 'ssh_status' => KeySync::getSshStatus(),
                 'client_ip' => $_SERVER['REMOTE_ADDR'] ?? '',
@@ -116,17 +117,17 @@ try {
 
         case 'save_settings':
             $config['command_timeout'] = Config::clampTimeout($payload['command_timeout'] ?? Config::DEFAULT_TIMEOUT);
-            if (in_array($payload['language'] ?? '', ['en', 'es'], true)) {
+            if (in_array($payload['language'] ?? '', ['auto', 'en', 'es'], true)) {
                 $config['language'] = $payload['language'];
             }
             Config::save($config);
             respond(true, ['config' => $config]);
 
         case 'set_language':
-            $lang = in_array($payload['language'] ?? '', ['en', 'es'], true) ? $payload['language'] : 'en';
+            $lang = in_array($payload['language'] ?? '', ['auto', 'en', 'es'], true) ? $payload['language'] : 'auto';
             $config['language'] = $lang;
             Config::save($config);
-            respond(true, ['config' => $config]);
+            respond(true, ['config' => $config, 'unraid_language' => Config::detectUnraidLanguage()]);
 
         case 'import_config':
             $importedRaw = $payload['config'] ?? null;

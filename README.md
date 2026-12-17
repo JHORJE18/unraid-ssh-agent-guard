@@ -1,97 +1,101 @@
-# SSH Agent Guard for Unraid
+<p align="center">
+  <img src="assets/icon.png" alt="SSH Agent Guard Icon" width="128" height="128">
+</p>
 
-[🇪🇸 Leer en Español](README.es.md)
+# SSH Agent Guard para Unraid
 
-**SSH Agent Guard** is an open-source Unraid plugin (6.12+ / 7.x) that lets you safely grant **least-privilege, allowlist-enforced SSH access** to AI coding agents, scripts, or monitoring tools — managed entirely from the Unraid WebUI.
+[🇬🇧 Read in English](README.en.md)
 
-Instead of giving an agent unrestricted `root` shell access, every agent key is locked down with OpenSSH `restrict,from="...",command="..."` and routed through a shell-free PHP policy wrapper.
+**SSH Agent Guard** es un plugin open-source para **Unraid (6.12+ / 7.x)** que permite dar acceso SSH **con privilegios mínimos y lista blanca** a agentes de IA, scripts o herramientas de monitorización — gestionado al 100% desde la WebUI de Unraid.
 
----
-
-## Key Features
-
-- **Bilingual WebUI (EN / ES)**: Built-in English and Spanish language switcher in the header (persisted in `config.json`).
-- **5-Step Guided Setup Wizard** directly inside Unraid (**Settings → SSH Agent Guard**).
-- **Master Kill Switch**: Pause or resume all agent SSH access in one click without disabling Unraid's SSH service or touching your personal keys.
-- **Temporary Elevation (TTL)**: Grant elevated permissions (e.g., `docker restart`, `docker compose up/down`) for 15, 30, or 60 minutes — automatically reverting to Read-Only when the timer expires.
-- **Agent & Key Manager (CRUD)**:
-  - Add, edit, pause, or delete multiple agent keys.
-  - Built-in **Ed25519 keypair generator** (private key is downloaded once and never stored on Unraid).
-  - Source IP / CIDR restriction (`from="192.168.1.50"` or Tailscale `100.64.0.0/10`).
-  - One-click `~/.ssh/config` snippet generator.
-  - **Non-destructive**: only manages keys inside `# BEGIN SSH-AGENT-GUARD` ... `# END SSH-AGENT-GUARD` markers.
-- **Permission Presets, Custom Rules & Path Scoping**:
-  - Toggle built-in presets (`System Read-Only`, `Docker Read-Only`, `Docker Inspect & Compose Config` [opt-in], `Docker Control`, `Scoped File Read-Only`, `Unraid Status`).
-  - Strict per-command flag allowlists (blocks `tail -f`, `docker logs -f`, `grep -f`/`-R`, `find -L`/`-exec`, `date -f`, `free -s`) and configurable command execution timeout (default 30s).
-  - Strict `Allowed Paths` and `Denied Paths` (blocks `..` traversal, `/boot/config/ssh`, `*.env`, `*.key`, `*.pem`).
-  - Custom rules supporting `exact`, `prefix`, and `regex` matching.
-  - **Live Dry-Run Simulator** to test any command before running it.
-- **Audit Log + 1-Click Allow**:
-  - Every `ALLOW` and `DENY` event is logged to `/var/log/ssh-agent-guard.log` (auto-rotated at 2 MB).
-  - Filterable UI table with a **1-click "Allow Exact"** button on denied commands.
+En lugar de dar acceso `root` sin restricciones, cada clave de agente queda bloqueada con OpenSSH (`restrict,from="...",command="..."`) y pasa por un filtro PHP sin invocación de shell.
 
 ---
 
-## Architecture
+## Características principales
+
+- **Detección automática de idioma (ES / EN):** detecta automáticamente el idioma configurado en Unraid (`/boot/config/plugins/dynamix/dynamix.cfg`) y permite cambiar entre **ES / EN** al instante desde la cabecera.
+- **Asistente paso a paso (5 pasos)** dentro de Unraid (**Settings → SSH Agent Guard**).
+- **Kill Switch maestro:** pausa o reactiva el acceso de todos los agentes en 1 clic sin apagar el servicio SSH ni tocar tus claves personales.
+- **Permisos temporales (TTL):** activa permisos elevados (por ejemplo, `docker restart`, `docker compose up/down`) durante 15, 30 o 60 minutos; al expirar vuelve automáticamente a Solo Lectura.
+- **Gestor de Agentes y Claves (CRUD):**
+  - Añade, edita, pausa o elimina múltiples agentes.
+  - **Generador de claves Ed25519 integrado** (descargas o copias la clave privada una sola vez; nunca se guarda en Unraid).
+  - Restricción por IP / CIDR de origen (`from="192.168.1.50"` o rango Tailscale `100.64.0.0/10`).
+  - Botón para copiar el snippet de `~/.ssh/config`.
+  - **No destructivo:** solo gestiona el bloque `# BEGIN SSH-AGENT-GUARD` ... `# END SSH-AGENT-GUARD` en `authorized_keys`.
+- **Presets, Reglas Personalizadas y Control de Rutas:**
+  - Presets activables (`System Read-Only`, `Docker Read-Only`, `Docker Inspect & Compose Config` [opcional], `Docker Control`, `Scoped File Read-Only`, `Unraid Status`), con timeout de ejecución configurable (30s por defecto) y bloqueo estricto de flags peligrosos (`tail -f`, `docker logs -f`, `grep -f`/`-R`, `find -L`/`-exec`).
+  - Listas `Allowed Paths` y `Denied Paths` (bloquea `..`, `/boot/config/ssh`, `*.env`, `*.key`, `*.pem`).
+  - Reglas personalizadas (`exact`, `prefix`, `regex`).
+  - **Simulador en vivo (Dry-Run)** para probar comandos antes de ejecutarlos.
+- **Log de Auditoría + Permitir en 1 clic:**
+  - Registra cada intento (`ALLOW` / `DENY` / `timeout`) en `/var/log/ssh-agent-guard.log` (con rotación automática a 2 MB).
+  - Botón **"Permitir Exacto"** junto a cualquier comando bloqueado para aprobarlo al instante bajo demanda.
+
+---
+
+## Arquitectura
 
 ```text
-Workstation / AI Agent
+Workstation / Agente IA
    │  ssh -i id_ed25519_agent root@unraid "docker logs plex"
    ▼
 OpenSSH Daemon (sshd, PasswordAuthentication=no)
-   │  Matches # BEGIN SSH-AGENT-GUARD block:
+   │  Coincide con el bloque # BEGIN SSH-AGENT-GUARD:
    │  restrict,from="192.168.1.50",command="/usr/bin/php .../wrapper.php <agent_id>"
    ▼
 wrapper.php (PHP CLI)
    ├─► PolicyEngine::evaluate()
-   │     ├─ Rejects shell metacharacters (; & | ` $ ( ) < > \)
-   │     ├─ Tokenizes args without /bin/sh
-   │     ├─ Checks Kill Switch, Agent status, TTL, Presets, Custom Rules
-   │     └─ Resolves file arguments with realpath() against Allowed/Denied paths
+   │     ├─ Rechaza metacaracteres de shell (; & | ` $ ( ) < > \)
+   │     ├─ Tokeniza argumentos sin /bin/sh
+   │     ├─ Comprueba Kill Switch, estado del agente, TTL, Presets y Reglas
+   │     └─ Resuelve rutas con realpath() contra Allowed/Denied Paths
    ├─► AuditLog::append() (/var/log/ssh-agent-guard.log)
-   └─► proc_open($argv)  <-- Direct execution, NO shell invoked
+   └─► proc_open($argv)  <-- Ejecución directa con timeout, SIN shell
 ```
 
 ---
 
-## Installation on Unraid
+## Instalación en Unraid
 
-### Option A: Install from your GitHub Repository (Recommended)
-1. Fork or push this repository to your GitHub account.
-2. Edit `ssh-agent-guard.plg` and replace `YOUR_GITHUB_USER` with your GitHub username.
-3. Run `python3 scripts/build-package.py` to rebuild `archive/ssh-agent-guard-1.1.0-noarch-1.txz` and update the `<SHA256>` in `ssh-agent-guard.plg` (if you modified any files).
-4. Commit and push to `main`.
-5. In Unraid WebUI, go to **Plugins → Install Plugin**, paste your raw `.plg` URL:
+1. En la WebUI de Unraid ve a **Plugins → Install Plugin**.
+2. Pega esta URL y pulsa **Install**:
    ```text
    https://raw.githubusercontent.com/JHORJE18/unraid-ssh-agent-guard/main/ssh-agent-guard.plg
    ```
-   and click **Install**.
-
-### Option B: First-Time Setup in Unraid
-1. Open **Settings → SSH Agent Guard**.
-2. Follow the **1. Setup Wizard** tab:
-   - Enable SSH in **Settings → Management Access** (keep port 22 closed on your router — LAN/VPN only!).
-   - Click **Harden sshd_config** to disable password authentication.
-   - Click **+ Create / Generate Agent Key** to create your first agent and download its private key.
-   - Copy the `~/.ssh/config` snippet to your workstation and test `ssh unraid-agent "docker ps"`.
 
 ---
 
-## Development & Packaging
+## Puesta en marcha rápida
+
+1. Ve a **Settings → SSH Agent Guard → 1. Asistente**.
+2. Asegúrate de tener SSH activo en **Settings → Management Access** (**sin** abrir el puerto 22 en tu router; solo LAN o VPN).
+3. Pulsa **Endurecer sshd_config** para desactivar el login por contraseña (se guarda copia en `sshd_config.bak`).
+4. Pulsa **+ Crear / Generar Clave de Agente**, descarga la clave privada en tu PC (`~/.ssh/`) y copia el snippet de `~/.ssh/config`.
+5. Prueba desde tu PC:
+   ```bash
+   ssh unraid-agent "docker ps"                # Permitido
+   ssh unraid-agent "cat /boot/config/shadow"  # Bloqueado
+   ```
+
+---
+
+## Desarrollo y Empaquetado
 
 ```bash
-# Build the .txz Slackware/Unraid package and update SHA256 in ssh-agent-guard.plg
+# Regenerar archive/ssh-agent-guard-1.2.0-noarch-1.txz y actualizar SHA256 en ssh-agent-guard.plg
 python3 scripts/build-package.py
 
-# Verify the package matches the .plg SHA256
+# Verificar que el paquete coincide con el SHA256 del .plg
 python3 scripts/build-package.py --verify
 
-# Run unit tests (requires PHP CLI)
+# Ejecutar tests unitarios (requiere PHP CLI)
 php tests/test_policy_engine.php
 ```
 
 ---
 
-## License
+## Licencia
 
 [MIT](LICENSE)

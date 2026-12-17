@@ -370,6 +370,19 @@
   margin: 6px 0 10px 0;
 }
 
+.sag-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sag-brand-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
 .sag-lang-select {
   padding: 3px 8px;
   border-radius: 4px;

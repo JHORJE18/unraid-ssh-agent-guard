@@ -2,19 +2,24 @@
 <!DOCTYPE PLUGIN [
   <!ENTITY name      "ssh-agent-guard">
   <!ENTITY author    "JHORJE18">
-  <!ENTITY version   "1.1.0">
+  <!ENTITY version   "1.2.0">
   <!ENTITY pkgBuild  "1">
   <!ENTITY pkgName   "&name;-&version;-noarch-&pkgBuild;.txz">
   <!ENTITY launch    "Settings/SSHAgentGuard">
   <!ENTITY gitURL    "https://raw.githubusercontent.com/&author;/unraid-ssh-agent-guard/main">
   <!ENTITY pluginURL "&gitURL;/ssh-agent-guard.plg">
   <!ENTITY pkgURL    "&gitURL;/archive/&pkgName;">
-  <!ENTITY sha256    "afa16b8a79b05e11f9f0290f67597f00609273e65760a4a217b83aa8d67b6ccc">
+  <!ENTITY sha256    "eea930b5fcfe73c61f5a5d60665a36e943df615c80f7cd97c217e692a616f66d">
 ]>
 
-<PLUGIN name="&name;" author="&author;" version="&version;" launch="&launch;" pluginURL="&pluginURL;" min="6.12.0" icon="shield" support="https://github.com/&author;/unraid-ssh-agent-guard/issues">
+<PLUGIN name="&name;" author="&author;" version="&version;" launch="&launch;" pluginURL="&pluginURL;" min="6.12.0" icon="https://raw.githubusercontent.com/&author;/unraid-ssh-agent-guard/main/assets/icon.png" support="https://github.com/&author;/unraid-ssh-agent-guard/issues">
 
 <CHANGES>
+### 1.2.0
+- Auto-detect Unraid's configured locale (/boot/config/plugins/dynamix/dynamix.cfg) as the default UI language.
+- Added custom SSH Agent Guard PNG icon to the plugin, WebUI header, and README.
+- Updated GitHub README to Spanish (README.md) with a link to English (README.en.md).
+
 ### 1.1.0
 - Added full Spanish (ES) and English (EN) WebUI localization with persistent language selector.
 - Auto-detects browser language on first run and saves preference in config.json.

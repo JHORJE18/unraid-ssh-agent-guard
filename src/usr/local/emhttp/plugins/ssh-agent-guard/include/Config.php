@@ -13,8 +13,9 @@ namespace SshAgentGuard;
 class Config
 {
     public const PLUGIN_NAME = 'ssh-agent-guard';
-    public const VERSION = '1.1.0';
+    public const VERSION = '1.2.0';
     public const DEFAULT_CONFIG_PATH = '/boot/config/plugins/ssh-agent-guard/config.json';
+    public const DYNAMIX_CFG_PATH = '/boot/config/plugins/dynamix/dynamix.cfg';
     public const DEFAULT_TIMEOUT = 30;
     public const MIN_TIMEOUT = 5;
     public const MAX_TIMEOUT = 300;
@@ -30,7 +31,7 @@ class Config
         return [
             'version' => self::VERSION,
             'enabled' => true,
-            'language' => 'en',
+            'language' => 'auto',
             'elevated_until' => 0,
             'command_timeout' => self::DEFAULT_TIMEOUT,
             'presets' => [
@@ -56,6 +57,28 @@ class Config
             'agents' => [],
             'custom_rules' => [],
         ];
+    }
+
+    public static function detectUnraidLanguage(): string
+    {
+        $paths = [
+            getenv('SAG_DYNAMIX_CFG') ?: self::DYNAMIX_CFG_PATH,
+            '/var/local/emhttp/var.ini',
+        ];
+        foreach ($paths as $file) {
+            if (!is_string($file) || $file === '' || !is_file($file)) {
+                continue;
+            }
+            $raw = @file_get_contents($file);
+            if ($raw !== false && preg_match('/^\s*locale\s*=\s*"?([a-zA-Z_-]+)"?/mi', $raw, $m)) {
+                $loc = strtolower(trim($m[1]));
+                if ($loc === 'es' || strpos($loc, 'es_') === 0 || strpos($loc, 'es-') === 0) {
+                    return 'es';
+                }
+                return 'en';
+            }
+        }
+        return 'en';
     }
 
     public static function clampTimeout($value): int
@@ -189,7 +212,7 @@ class Config
     {
         $merged = $defaults;
         $merged['enabled'] = isset($data['enabled']) ? (bool)$data['enabled'] : $defaults['enabled'];
-        $merged['language'] = in_array($data['language'] ?? '', ['en', 'es'], true) ? $data['language'] : $defaults['language'];
+        $merged['language'] = in_array($data['language'] ?? '', ['auto', 'en', 'es'], true) ? $data['language'] : $defaults['language'];
         $merged['elevated_until'] = isset($data['elevated_until']) ? max(0, (int)$data['elevated_until']) : 0;
         $merged['command_timeout'] = isset($data['command_timeout'])
             ? self::clampTimeout($data['command_timeout'])

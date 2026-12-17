@@ -569,8 +569,10 @@
       const data = await apiGet('state');
       state = data;
       const cfgLang = state.config && state.config.language;
-      if (cfgLang && I18N[cfgLang]) {
+      if (cfgLang && cfgLang !== 'auto' && I18N[cfgLang]) {
         currentLang = cfgLang;
+      } else if (state.unraid_language && I18N[state.unraid_language]) {
+        currentLang = state.unraid_language;
       } else if (navigator.language && navigator.language.toLowerCase().startsWith('es')) {
         currentLang = 'es';
       }
